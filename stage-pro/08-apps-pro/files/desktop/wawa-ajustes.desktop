@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Ajustes
+Comment=Tema, fondo de escritorio, pantalla, sonido, energía y EDUCAT IA
+Exec=/usr/local/bin/wawa-ajustes
+Icon=preferences-system
+Terminal=false
+Categories=Settings;
+Keywords=fondo;tema;oscuro;claro;apariencia;

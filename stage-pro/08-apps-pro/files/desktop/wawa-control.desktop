@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Centro de control
+Comment=Wi-Fi, Bluetooth, sonido y apariencia
+Exec=/usr/local/bin/wawa-control
+Icon=wawa-control
+Terminal=false
+Categories=Settings;
+Keywords=wifi;bluetooth;sonido;volumen;red;

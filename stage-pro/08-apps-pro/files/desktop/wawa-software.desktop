@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Software WAWA
+Comment=Instala y quita programas con un clic
+Exec=/usr/local/bin/wawa-software
+Icon=wawa-software
+Terminal=false
+Categories=System;PackageManager;
+Keywords=tienda;programas;instalar;apps;

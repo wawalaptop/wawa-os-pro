@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Menú WAWA
+Comment=Todos los programas, búsqueda y EDUCAT IA
+Exec=/usr/local/bin/wawa-menu
+Icon=start-here
+Terminal=false
+NoDisplay=true

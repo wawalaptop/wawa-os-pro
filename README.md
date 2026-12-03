@@ -4,6 +4,29 @@ Sistema operativo de **WAWA Laptop** y **WAWA Box** para jóvenes de **16 años 
 
 Es la hermana mayor de [WAWA OS](https://github.com/wawalaptop/wawa-os), la versión de 9 a 15 años. Comparten la base (Raspberry Pi OS **Trixie** de 64 bits, construida con **pi-gen**), EDUCAT IA y la Biblioteca. Lo que cambia es el escritorio, que es más sobrio, y los programas, que son profesionales. No trae juegos infantiles, ni Wawabot, ni la ventana de inicio.
 
+## v0.0.2: Menú WAWA, Centro de control, Software WAWA y Ajustes (oscuro y claro)
+
+Todo sigue las maquetas v5 y funciona en **tema oscuro y claro**.
+
+| Qué | Detalle |
+|---|---|
+| **Menú WAWA** | La W de la barra abre el menú de la maqueta: buscador (si no encuentra un programa, Enter le pregunta a EDUCAT IA), usuario, categorías, cuadrícula de programas, archivos recientes y barra con Ayuda WAWA, Ajustes y Apagar. Reemplaza al menú de Raspberry Pi |
+| **Centro de control** | Panel a la derecha con baldosas: Wi-Fi (redes y contraseña), Red mesh (se activa en la 0.0.3), EDUCAT IA, Bluetooth (buscar y vincular), Modo oscuro y Micrófono. Debajo: brillo (si la pantalla lo permite), volumen, batería y notificaciones |
+| **Software WAWA** | Destacados con la colección "Taller de impresión 3D", categorías, buscador y panel de detalle con origen y lo que necesita. Instala con la **clave del personal WAWA** (root); sin ella se puede **dejar el pedido**, que aparece en Destacados para la próxima visita |
+| **Ajustes** | General (tema, "oscuro de noche, claro de día", datos del equipo), Fondo de escritorio (Andes, Espacio, Abstractos, Mis imágenes, "cambiar cada día", "usar una foto mía"), Pantalla, Sonido, Red, Red mesh, Energía y EDUCAT IA |
+| **Bienvenida** | Recorrido de 6 pasos la primera vez que se entra |
+| **Apagar** | Ventana con la W y el aviso "Apagando WAWA OS Pro…", en lugar de "Opciones de apagado" |
+| **Barra** | Íconos WAWA en la bandeja; VS Code, Thonny, Software WAWA y Centro de control como accesos |
+
+Para actualizar un equipo con la 0.0.1, **sin volver a grabar la microSD** (pide la contraseña de root y necesita internet):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/wawalaptop/wawa-os-pro/main/parches/v0.0.2.sh | sudo bash
+sudo reboot
+```
+
+Si después el tema no se ve oscuro, ejecuta `wawa-diagnostico` (sin sudo) y envía lo que muestra.
+
 ## v0.0.1: primera versión
 
 | Qué | Detalle |
@@ -93,11 +116,12 @@ stage-pro/
   05-marca                  12 fondos, fuentes y pantalla de arranque Pro
   06-escritorio             lanzador de EDUCAT IA, Biblioteca, WAWA Apariencia e inicio de sesión
   07-tema                   Tela magenta, temas oscuro y claro, barra abajo con la W y sudo con root
+  08-apps-pro               Menú WAWA, Centro de control, Software WAWA, Ajustes, Bienvenida y apagado (files/instalar.sh lo usan la imagen y el parche)
+parches/v0.0.2.sh           actualiza un equipo con la 0.0.1 sin regrabar
 ```
 
 ## Lo que viene
 
-- **0.0.2**: tienda **Software WAWA**, un catálogo curado sobre apt, Pi-Apps y el repositorio WAWA, y un centro de control.
 - **0.0.3**: **WAWA Mesh**, que permite chatear y buscar desde el celular por Wi-Fi. El módulo RAK6421 será opcional: el servicio solo arranca si detecta la radio.
 - **Después**: asistente de voz, integración con Nova Mesh y Skillbank.
 

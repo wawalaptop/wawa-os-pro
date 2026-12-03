@@ -1,0 +1,39 @@
+#!/bin/bash
+# Software WAWA: instala o quita los programas del catálogo (/etc/wawa/software.json).
+# Lo llama la tienda con pkexec, que pide la contraseña de root. Solo acepta programas
+# del catálogo, que es de root: nadie puede pedirle instalar otra cosa.
+set -uo pipefail
+accion="${1:-}"; id="${2:-}"
+CAT=/etc/wawa/software.json
+[[ "$accion" =~ ^(instalar|quitar)$ ]] || { echo "Uso: wawa-software-root instalar|quitar ID"; exit 2; }
+[[ "$id" =~ ^[a-z0-9-]+$ ]] || { echo "Identificador no válido"; exit 2; }
+
+mapfile -t datos < <(python3 - "$CAT" "$id" <<'PY'
+import json, re, sys
+cat = json.load(open(sys.argv[1], encoding="utf-8"))
+app = next((a for a in cat["apps"] if a["id"] == sys.argv[2]), None)
+if not app or not app.get("paquetes"):
+    sys.exit(3)
+pk = [p for p in app["paquetes"] if re.fullmatch(r"[a-z0-9][a-z0-9.+-]+", p)]
+print(" ".join(pk))
+print("1" if app.get("sin_recomendados") else "0")
+PY
+)
+[ "${#datos[@]}" -ge 2 ] || { echo "Ese programa no está en el catálogo de Software WAWA."; exit 3; }
+read -ra paquetes <<< "${datos[0]}"
+extra=(); [ "${datos[1]}" = 1 ] && extra=(--no-install-recommends)
+export DEBIAN_FRONTEND=noninteractive
+
+if [ "$accion" = instalar ]; then
+  # actualiza la lista de programas si tiene más de 6 horas
+  marca=/var/lib/apt/periodic/wawa-update
+  if [ ! -f "$marca" ] || [ -n "$(find "$marca" -mmin +360 2>/dev/null)" ]; then
+    echo "Actualizando la lista de programas…"
+    apt-get update -q && mkdir -p "$(dirname "$marca")" && touch "$marca"
+  fi
+  echo "Instalando: ${paquetes[*]}"
+  apt-get install -y -q "${extra[@]}" "${paquetes[@]}"
+else
+  echo "Quitando: ${paquetes[*]}"
+  apt-get remove -y -q "${paquetes[@]}"
+fi

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Apagar
+Comment=Apagar, reiniciar o cerrar sesión
+Exec=/usr/local/bin/wawa-apagar
+Icon=system-shutdown
+Terminal=false
+Categories=System;

@@ -1,0 +1,594 @@
+{
+ "version": 1,
+ "categorias": [
+  "Oficina",
+  "Internet",
+  "Diseño y foto",
+  "Video y audio",
+  "Ciencia",
+  "Ingeniería y 3D",
+  "Electrónica",
+  "Programación",
+  "Herramientas"
+ ],
+ "apps": [
+  {
+   "id": "libreoffice",
+   "nombre": "LibreOffice",
+   "cat": "Oficina",
+   "desc": "Documentos, hojas de cálculo y presentaciones.",
+   "paquetes": [
+    "libreoffice-writer",
+    "libreoffice-calc",
+    "libreoffice-impress"
+   ],
+   "icono": "libreoffice-main",
+   "abrir": "libreoffice-startcenter",
+   "origen": "debian"
+  },
+  {
+   "id": "okular",
+   "nombre": "Okular",
+   "cat": "Oficina",
+   "desc": "Lector de PDF: subraya y anota.",
+   "paquetes": [
+    "okular"
+   ],
+   "icono": "okular",
+   "abrir": "org.kde.okular",
+   "origen": "debian"
+  },
+  {
+   "id": "xournalpp",
+   "nombre": "Xournal++",
+   "cat": "Oficina",
+   "desc": "Apuntes a mano y firmar PDF.",
+   "paquetes": [
+    "xournalpp"
+   ],
+   "icono": "com.github.xournalpp.xournalpp",
+   "abrir": "com.github.xournalpp.xournalpp",
+   "origen": "debian"
+  },
+  {
+   "id": "thunderbird",
+   "nombre": "Thunderbird",
+   "cat": "Oficina",
+   "desc": "Correo electrónico.",
+   "paquetes": [
+    "thunderbird",
+    "thunderbird-l10n-es-es"
+   ],
+   "icono": "thunderbird",
+   "abrir": "thunderbird",
+   "origen": "debian"
+  },
+  {
+   "id": "onlyoffice",
+   "nombre": "OnlyOffice",
+   "cat": "Oficina",
+   "desc": "Oficina compatible con Microsoft Office. Necesita 4 GB de RAM o más.",
+   "paquetes": [],
+   "icono": "onlyoffice-desktopeditors",
+   "abrir": "",
+   "origen": "pi-apps",
+   "piapps": "OnlyOffice"
+  },
+  {
+   "id": "chromium",
+   "nombre": "Chromium",
+   "cat": "Internet",
+   "desc": "Navegador web.",
+   "paquetes": [
+    "chromium"
+   ],
+   "icono": "chromium",
+   "abrir": "chromium",
+   "origen": "raspberrypi"
+  },
+  {
+   "id": "firefox",
+   "nombre": "Firefox",
+   "cat": "Internet",
+   "desc": "Navegador web de Mozilla.",
+   "paquetes": [
+    "firefox"
+   ],
+   "icono": "firefox",
+   "abrir": "firefox",
+   "alternativa": [
+    "firefox-esr"
+   ],
+   "origen": "raspberrypi"
+  },
+  {
+   "id": "gimp",
+   "nombre": "GIMP",
+   "cat": "Diseño y foto",
+   "desc": "Edición de fotos e imágenes.",
+   "paquetes": [
+    "gimp"
+   ],
+   "icono": "gimp",
+   "abrir": "gimp",
+   "origen": "debian"
+  },
+  {
+   "id": "inkscape",
+   "nombre": "Inkscape",
+   "cat": "Diseño y foto",
+   "desc": "Dibujo vectorial: logos, afiches, corte láser.",
+   "paquetes": [
+    "inkscape"
+   ],
+   "icono": "org.inkscape.Inkscape",
+   "abrir": "org.inkscape.Inkscape",
+   "origen": "debian"
+  },
+  {
+   "id": "krita",
+   "nombre": "Krita",
+   "cat": "Diseño y foto",
+   "desc": "Pintura e ilustración digital.",
+   "paquetes": [
+    "krita"
+   ],
+   "icono": "krita",
+   "abrir": "org.kde.krita",
+   "origen": "debian"
+  },
+  {
+   "id": "vlc",
+   "nombre": "VLC",
+   "cat": "Video y audio",
+   "desc": "Reproduce cualquier video o música.",
+   "paquetes": [
+    "vlc"
+   ],
+   "icono": "vlc",
+   "abrir": "vlc",
+   "origen": "debian"
+  },
+  {
+   "id": "audacity",
+   "nombre": "Audacity",
+   "cat": "Video y audio",
+   "desc": "Graba y edita audio y podcasts.",
+   "paquetes": [
+    "audacity"
+   ],
+   "icono": "audacity",
+   "abrir": "audacity",
+   "origen": "debian"
+  },
+  {
+   "id": "musescore",
+   "nombre": "MuseScore",
+   "cat": "Video y audio",
+   "desc": "Escribe partituras.",
+   "paquetes": [
+    "musescore3"
+   ],
+   "icono": "mscore3",
+   "abrir": "mscore3",
+   "origen": "debian"
+  },
+  {
+   "id": "kdenlive",
+   "nombre": "Kdenlive",
+   "cat": "Video y audio",
+   "desc": "Edición de video.",
+   "paquetes": [
+    "kdenlive"
+   ],
+   "icono": "kdenlive",
+   "abrir": "org.kde.kdenlive",
+   "peso": "~400 MB",
+   "origen": "debian"
+  },
+  {
+   "id": "lmms",
+   "nombre": "LMMS",
+   "cat": "Video y audio",
+   "desc": "Estudio para crear música.",
+   "paquetes": [
+    "lmms"
+   ],
+   "icono": "lmms",
+   "abrir": "lmms",
+   "peso": "~150 MB",
+   "origen": "debian"
+  },
+  {
+   "id": "obs",
+   "nombre": "OBS Studio",
+   "cat": "Video y audio",
+   "desc": "Graba la pantalla y transmite en vivo.",
+   "paquetes": [
+    "obs-studio"
+   ],
+   "icono": "com.obsproject.Studio",
+   "abrir": "com.obsproject.Studio",
+   "peso": "~200 MB",
+   "origen": "debian"
+  },
+  {
+   "id": "blender",
+   "nombre": "Blender",
+   "cat": "Video y audio",
+   "desc": "Modelado y animación 3D. En la Pi 4 va lento.",
+   "paquetes": [
+    "blender"
+   ],
+   "icono": "blender",
+   "abrir": "blender",
+   "peso": "~400 MB",
+   "origen": "debian"
+  },
+  {
+   "id": "kalzium",
+   "nombre": "Kalzium",
+   "cat": "Ciencia",
+   "desc": "Tabla periódica de los elementos.",
+   "paquetes": [
+    "kalzium"
+   ],
+   "icono": "kalzium",
+   "abrir": "org.kde.kalzium",
+   "origen": "debian"
+  },
+  {
+   "id": "kalgebra",
+   "nombre": "KAlgebra",
+   "cat": "Ciencia",
+   "desc": "Calculadora gráfica.",
+   "paquetes": [
+    "kalgebra"
+   ],
+   "icono": "kalgebra",
+   "abrir": "org.kde.kalgebra",
+   "origen": "debian"
+  },
+  {
+   "id": "labplot",
+   "nombre": "LabPlot",
+   "cat": "Ciencia",
+   "desc": "Gráficos y análisis de datos.",
+   "paquetes": [
+    "labplot"
+   ],
+   "icono": "labplot2",
+   "abrir": "org.kde.labplot2",
+   "origen": "debian"
+  },
+  {
+   "id": "stellarium",
+   "nombre": "Stellarium",
+   "cat": "Ciencia",
+   "desc": "Planetario: el cielo en tiempo real.",
+   "paquetes": [
+    "stellarium"
+   ],
+   "icono": "stellarium",
+   "abrir": "org.stellarium.Stellarium",
+   "origen": "debian"
+  },
+  {
+   "id": "octave",
+   "nombre": "GNU Octave",
+   "cat": "Ciencia",
+   "desc": "Cálculo numérico, parecido a MATLAB.",
+   "paquetes": [
+    "octave"
+   ],
+   "icono": "octave",
+   "abrir": "org.octave.Octave",
+   "peso": "~300 MB",
+   "origen": "debian"
+  },
+  {
+   "id": "qgis",
+   "nombre": "QGIS",
+   "cat": "Ciencia",
+   "desc": "Mapas y sistemas de información geográfica.",
+   "paquetes": [
+    "qgis"
+   ],
+   "icono": "qgis",
+   "abrir": "org.qgis.qgis",
+   "peso": "~800 MB",
+   "origen": "debian"
+  },
+  {
+   "id": "openscad",
+   "nombre": "OpenSCAD",
+   "cat": "Ingeniería y 3D",
+   "desc": "Modelado 3D con código.",
+   "paquetes": [
+    "openscad"
+   ],
+   "icono": "openscad",
+   "abrir": "openscad",
+   "origen": "debian"
+  },
+  {
+   "id": "librecad",
+   "nombre": "LibreCAD",
+   "cat": "Ingeniería y 3D",
+   "desc": "Dibujo técnico 2D.",
+   "paquetes": [
+    "librecad"
+   ],
+   "icono": "librecad",
+   "abrir": "librecad",
+   "origen": "debian"
+  },
+  {
+   "id": "prusaslicer",
+   "nombre": "PrusaSlicer",
+   "cat": "Ingeniería y 3D",
+   "desc": "Prepara modelos para la impresora 3D.",
+   "paquetes": [
+    "prusa-slicer"
+   ],
+   "icono": "PrusaSlicer",
+   "abrir": "PrusaSlicer",
+   "origen": "debian"
+  },
+  {
+   "id": "freecad",
+   "nombre": "FreeCAD",
+   "cat": "Ingeniería y 3D",
+   "desc": "Modelado 3D paramétrico.",
+   "paquetes": [
+    "freecad"
+   ],
+   "icono": "freecad",
+   "abrir": "org.freecad.FreeCAD",
+   "peso": "~700 MB",
+   "origen": "debian"
+  },
+  {
+   "id": "fritzing",
+   "nombre": "Fritzing",
+   "cat": "Electrónica",
+   "desc": "Circuitos en protoboard.",
+   "paquetes": [
+    "fritzing",
+    "fritzing-parts"
+   ],
+   "icono": "fritzing",
+   "abrir": "org.fritzing.Fritzing",
+   "origen": "debian"
+  },
+  {
+   "id": "arduino",
+   "nombre": "Arduino IDE",
+   "cat": "Electrónica",
+   "desc": "Programa placas Arduino.",
+   "paquetes": [
+    "arduino"
+   ],
+   "icono": "arduino",
+   "abrir": "arduino",
+   "origen": "debian"
+  },
+  {
+   "id": "kicad",
+   "nombre": "KiCad",
+   "cat": "Electrónica",
+   "desc": "Diseño de circuitos y placas (sin modelos 3D).",
+   "paquetes": [
+    "kicad",
+    "kicad-symbols",
+    "kicad-footprints",
+    "kicad-templates"
+   ],
+   "icono": "kicad",
+   "abrir": "org.kicad.kicad",
+   "peso": "~1 GB",
+   "sin_recomendados": true,
+   "origen": "debian"
+  },
+  {
+   "id": "code",
+   "nombre": "Visual Studio Code",
+   "cat": "Programación",
+   "desc": "Editor de código.",
+   "paquetes": [
+    "code"
+   ],
+   "icono": "vscode",
+   "abrir": "code",
+   "origen": "raspberrypi"
+  },
+  {
+   "id": "thonny",
+   "nombre": "Thonny",
+   "cat": "Programación",
+   "desc": "Python para empezar.",
+   "paquetes": [
+    "thonny"
+   ],
+   "icono": "thonny",
+   "abrir": "org.thonny.Thonny",
+   "origen": "debian"
+  },
+  {
+   "id": "jupyter",
+   "nombre": "Jupyter Notebook",
+   "cat": "Programación",
+   "desc": "Cuadernos de Python para ciencia de datos.",
+   "paquetes": [
+    "jupyter-notebook"
+   ],
+   "icono": "jupyter",
+   "abrir": "jupyter-notebook",
+   "alternativa": [
+    "python3-notebook"
+   ],
+   "origen": "debian"
+  },
+  {
+   "id": "geany",
+   "nombre": "Geany",
+   "cat": "Programación",
+   "desc": "Editor de código liviano.",
+   "paquetes": [
+    "geany"
+   ],
+   "icono": "geany",
+   "abrir": "geany",
+   "origen": "debian"
+  },
+  {
+   "id": "gitgui",
+   "nombre": "Git GUI",
+   "cat": "Programación",
+   "desc": "Control de versiones con Git.",
+   "paquetes": [
+    "git-gui"
+   ],
+   "icono": "git-gui",
+   "abrir": "git-gui",
+   "origen": "debian"
+  },
+  {
+   "id": "wireshark",
+   "nombre": "Wireshark",
+   "cat": "Programación",
+   "desc": "Analiza el tráfico de red.",
+   "paquetes": [
+    "wireshark"
+   ],
+   "icono": "org.wireshark.Wireshark",
+   "abrir": "org.wireshark.Wireshark",
+   "origen": "debian"
+  },
+  {
+   "id": "godot",
+   "nombre": "Godot 3",
+   "cat": "Programación",
+   "desc": "Motor para crear videojuegos.",
+   "paquetes": [
+    "godot3"
+   ],
+   "icono": "godot",
+   "abrir": "godot3",
+   "peso": "~100 MB",
+   "origen": "debian"
+  },
+  {
+   "id": "scratch3",
+   "nombre": "Scratch 3",
+   "cat": "Programación",
+   "desc": "Programación con bloques.",
+   "paquetes": [
+    "scratch3"
+   ],
+   "icono": "scratch3",
+   "abrir": "scratch3",
+   "peso": "~200 MB",
+   "origen": "raspberrypi"
+  },
+  {
+   "id": "githubdesktop",
+   "nombre": "GitHub Desktop",
+   "cat": "Programación",
+   "desc": "Git con ventanas, para GitHub.",
+   "paquetes": [],
+   "icono": "github-desktop",
+   "abrir": "",
+   "origen": "pi-apps",
+   "piapps": "GitHub Desktop"
+  },
+  {
+   "id": "scrcpy",
+   "nombre": "Celular Android",
+   "cat": "Herramientas",
+   "desc": "Ve y controla tu celular Android (scrcpy).",
+   "paquetes": [
+    "scrcpy"
+   ],
+   "icono": "wawa-celular",
+   "abrir": "wawa-celular",
+   "origen": "debian"
+  },
+  {
+   "id": "keepassxc",
+   "nombre": "KeePassXC",
+   "cat": "Herramientas",
+   "desc": "Guarda tus contraseñas seguras.",
+   "paquetes": [
+    "keepassxc"
+   ],
+   "icono": "keepassxc",
+   "abrir": "org.keepassxc.KeePassXC",
+   "origen": "debian"
+  },
+  {
+   "id": "fileroller",
+   "nombre": "Compresor de archivos",
+   "cat": "Herramientas",
+   "desc": "Abre y crea ZIP y otros comprimidos.",
+   "paquetes": [
+    "file-roller"
+   ],
+   "icono": "org.gnome.FileRoller",
+   "abrir": "org.gnome.FileRoller",
+   "origen": "debian"
+  },
+  {
+   "id": "monitor",
+   "nombre": "Monitor del sistema",
+   "cat": "Herramientas",
+   "desc": "Uso de procesador, memoria y procesos.",
+   "paquetes": [
+    "gnome-system-monitor"
+   ],
+   "icono": "gnome-system-monitor",
+   "abrir": "gnome-system-monitor",
+   "origen": "debian"
+  },
+  {
+   "id": "discos",
+   "nombre": "Discos",
+   "cat": "Herramientas",
+   "desc": "Formatea y revisa memorias USB.",
+   "paquetes": [
+    "gnome-disk-utility"
+   ],
+   "icono": "gnome-disks",
+   "abrir": "org.gnome.DiskUtility",
+   "origen": "debian"
+  },
+  {
+   "id": "piapps",
+   "nombre": "Pi-Apps",
+   "cat": "Herramientas",
+   "desc": "Tienda comunitaria con cientos de programas para Raspberry Pi.",
+   "paquetes": [],
+   "icono": "pi-apps",
+   "abrir": "",
+   "origen": "pi-apps",
+   "piapps": ""
+  }
+ ],
+ "destacados": [
+  "prusaslicer",
+  "godot",
+  "obs",
+  "freecad",
+  "kicad",
+  "scrcpy"
+ ],
+ "coleccion": {
+  "titulo": "Taller de impresión 3D",
+  "texto": "Diseña la pieza, revísala y prepárala para imprimir.",
+  "apps": [
+   "freecad",
+   "openscad",
+   "prusaslicer"
+  ]
+ }
+}

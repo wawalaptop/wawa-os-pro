@@ -1,0 +1,13 @@
+#!/bin/sh
+# Muestra cómo está el tema de WAWA OS Pro (para soporte). Ejecutar como el usuario, sin sudo.
+echo "== WAWA OS Pro: diagnóstico del escritorio =="
+cat /etc/wawa/version 2>/dev/null
+echo "-- gsettings"
+for k in gtk-theme icon-theme color-scheme; do printf '%s: ' "$k"; gsettings get org.gnome.desktop.interface "$k" 2>&1; done
+echo "-- apariencia.json"; cat "$HOME/.config/wawa/apariencia.json" 2>&1; echo
+echo "-- gtk-3.0/settings.ini"; cat "$HOME/.config/gtk-3.0/settings.ini" 2>&1
+echo "-- temas instalados"; ls /usr/share/themes | tr '\n' ' '; echo
+echo "-- base del tema oscuro"; head -1 /usr/share/themes/WAWA-Pro-Oscuro/gtk-3.0/gtk.css 2>&1
+echo "-- labwc"; grep -o '<name>[^<]*</name>' "$HOME/.config/labwc/rc.xml" 2>/dev/null | head -3; ls -l "$HOME/.config/labwc/themerc-override" 2>&1
+echo "-- barra"; cat "$HOME/.config/wf-panel-pi/wf-panel-pi.ini" 2>&1
+echo "-- sesión"; echo "XDG_CURRENT_DESKTOP=$XDG_CURRENT_DESKTOP WAYLAND_DISPLAY=$WAYLAND_DISPLAY"

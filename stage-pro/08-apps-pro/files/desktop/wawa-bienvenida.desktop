@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Bienvenida a WAWA OS Pro
+Comment=Recorrido rápido por WAWA OS Pro
+Exec=/usr/local/bin/wawa-bienvenida
+Icon=start-here
+Terminal=false
+Categories=Settings;

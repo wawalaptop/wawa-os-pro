@@ -21,6 +21,8 @@ FONDOS = "/usr/share/wawa/fondos"
 CFG = os.path.join(os.path.expanduser("~"), ".config")
 ESTADO = os.path.join(CFG, "wawa", "apariencia.json")
 TEMAS = {"oscuro": "WAWA-Pro-Oscuro", "claro": "WAWA-Pro-Claro"}
+VERSION_TEMA = 2          # al subir este número, el tema se vuelve a aplicar una vez al entrar
+ACENTOS = "/usr/share/wawa/gtk/pro-acentos.css"
 
 
 # ------------------------------------------------------------------ utilidades
@@ -95,6 +97,26 @@ def aplicar_tema(tema, reiniciar_barra=True):
         poner_ini(os.path.join(CFG, v, "settings.ini"), {
             "gtk-theme-name": nombre, "gtk-icon-theme-name": nombre,
             "gtk-application-prefer-dark-theme": "true" if oscuro else "false"})
+    # acentos WAWA en la hoja de estilo del usuario: valen sobre cualquier tema
+    if os.path.exists(ACENTOS):
+        for v in ("gtk-3.0", "gtk-4.0"):
+            os.makedirs(os.path.join(CFG, v), exist_ok=True)
+            shutil.copyfile(ACENTOS, os.path.join(CFG, v, "gtk.css"))
+    # sesión de Raspberry Pi (algunos programas leen el tema de aquí)
+    dc = os.path.join(CFG, "lxsession", "LXDE-pi", "desktop.conf")
+    try:
+        cp = configparser.RawConfigParser(strict=False, interpolation=None)
+        cp.optionxform = str
+        cp.read(dc, encoding="utf-8")
+        if not cp.has_section("GTK"):
+            cp.add_section("GTK")
+        cp.set("GTK", "sNet/ThemeName", nombre)
+        cp.set("GTK", "sNet/IconThemeName", nombre)
+        os.makedirs(os.path.dirname(dc), exist_ok=True)
+        with open(dc, "w", encoding="utf-8") as f:
+            cp.write(f, space_around_delimiters=False)
+    except Exception:
+        pass
     xs = os.path.join(CFG, "xsettingsd", "xsettingsd.conf")
     os.makedirs(os.path.dirname(xs), exist_ok=True)
     with open(xs, "w", encoding="utf-8") as f:
@@ -113,7 +135,7 @@ def aplicar_tema(tema, reiniciar_barra=True):
     # la barra toma el tema nuevo al reiniciarse (lwrespawn la vuelve a abrir sola)
     if reiniciar_barra and correr("pgrep", "-x", "lwrespawn"):
         correr("pkill", "-x", "wf-panel-pi")
-    guardar_estado(tema=tema)
+    guardar_estado(tema=tema, v=VERSION_TEMA)
     return True
 
 
@@ -130,10 +152,21 @@ def aplicar_fondo(ruta, intentos=1):
 
 def inicio():
     e = estado()
-    if "tema" not in e:
-        aplicar_tema(tema_defecto(), reiniciar_barra=False)
-    if "fondo" not in e:
+    tema = e.get("tema", tema_defecto())
+    if e.get("auto_tema"):          # "Oscuro de noche, claro de día"
+        tema = "claro" if 7 <= time.localtime().tm_hour < 18 else "oscuro"
+    if "tema" not in e or e.get("v") != VERSION_TEMA or tema != e.get("tema"):
+        aplicar_tema(tema, reiniciar_barra=True)
+    if e.get("cambiar_dia") and os.path.isdir(FONDOS):   # "Cambiar cada día"
+        lista = sorted(f for f in os.listdir(FONDOS) if f.lower().endswith((".jpg", ".jpeg", ".png")))
+        if lista:
+            aplicar_fondo(os.path.join(FONDOS, lista[time.localtime().tm_yday % len(lista)]), intentos=8)
+    elif "fondo" not in e:
         aplicar_fondo(fondo_defecto(), intentos=8)
+    # recorrido de bienvenida (solo la primera vez)
+    bienvenida = os.path.join(APP, "wawa_bienvenida.py")
+    if os.path.exists(bienvenida):
+        subprocess.Popen([sys.executable, bienvenida, "--inicio"], start_new_session=True)
     return 0
 
 
@@ -288,6 +321,10 @@ def main(args):
         i = args.index("--fondo")
         ruta = args[i + 1] if i + 1 < len(args) else ""
         return 0 if aplicar_fondo(ruta) else 1
+    # la ventana de fondos ahora es Ajustes › Fondo de escritorio
+    ajustes = os.path.join(APP, "wawa_ajustes.py")
+    if os.path.exists(ajustes):
+        os.execv(sys.executable, [sys.executable, ajustes, "--fondo"])
     return ventana()
 
 
