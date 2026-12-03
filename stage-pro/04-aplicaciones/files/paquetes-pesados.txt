@@ -1,0 +1,18 @@
+# Programas grandes de WAWA OS Pro. Se instalan si WAWA_PAQUETES_PESADOS=1 (config).
+# Mismo formato que paquetes-pro.txt.
+
+# Edición de video
+kdenlive
+# Música (estudio)
+lmms
+# Matemática numérica (parecido a MATLAB)
+octave
+# Mapas y sistemas de información geográfica
+qgis
+# Modelado 3D paramétrico
+freecad
+# Diseño de circuitos y placas: sin los modelos 3D (pesan ~5 GB)
+!kicad
+!kicad-symbols
+!kicad-footprints
+!kicad-templates

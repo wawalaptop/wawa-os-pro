@@ -1,0 +1,64 @@
+# Pantalla de arranque y apagado de WAWA OS Pro: fondo grafito, la W, el nombre y una
+# barra fina. Encendido: la barra verde se llena con el avance. Apagado: un tramo magenta
+# va y viene (al apagar no se puede medir cuánto falta).
+Window.SetBackgroundTopColor(0.106, 0.098, 0.094);
+Window.SetBackgroundBottomColor(0.106, 0.098, 0.094);
+
+modo = Plymouth.GetMode();
+W = Window.GetWidth();
+H = Window.GetHeight();
+encendiendo = (modo == "boot" || modo == "updates" || modo == "system-upgrade");
+
+w_img = Image("w.png");
+alto = Math.Int(H * 0.20);
+w_img = w_img.Scale(Math.Int(alto * w_img.GetWidth() / w_img.GetHeight()), alto);
+s_w = Sprite(w_img);
+s_w.SetX(Math.Int(W / 2 - w_img.GetWidth() / 2));
+s_w.SetY(Math.Int(H / 2 - alto / 2 - H * 0.08));
+
+t_img = Image("titulo.png");
+t_alto = Math.Int(H * 0.045);
+t_img = t_img.Scale(Math.Int(t_alto * t_img.GetWidth() / t_img.GetHeight()), t_alto);
+s_t = Sprite(t_img);
+s_t.SetX(Math.Int(W / 2 - t_img.GetWidth() / 2));
+s_t.SetY(Math.Int(s_w.GetY() + alto + H * 0.05));
+
+ancho = Math.Int(W * 0.17);
+grueso = Math.Int(H * 0.005);
+if (grueso < 3) grueso = 3;
+bx = Math.Int(W / 2 - ancho / 2);
+by = Math.Int(s_t.GetY() + t_alto + H * 0.05);
+
+s_fondo = Sprite(Image("barra_fondo.png").Scale(ancho, grueso));
+s_fondo.SetPosition(bx, by, 1);
+
+if (encendiendo) relleno = Image("barra_verde.png");
+else relleno = Image("barra_magenta.png");
+s_barra = Sprite(relleno.Scale(grueso, grueso));
+s_barra.SetPosition(bx, by, 2);
+
+fun progreso_cb(duracion, progreso) {
+  if (encendiendo) {
+    w = Math.Int(ancho * progreso);
+    if (w < grueso) w = grueso;
+    if (w > ancho) w = ancho;
+    s_barra.SetImage(relleno.Scale(w, grueso));
+  }
+}
+Plymouth.SetBootProgressFunction(progreso_cb);
+
+tramo = Math.Int(ancho * 0.30);
+img_tramo = relleno.Scale(tramo, grueso);
+t = 0;
+fun refresco_cb() {
+  if (!encendiendo) {
+    t++;
+    f = (Math.Sin(t / 22) + 1) / 2;
+    s_barra.SetImage(img_tramo);
+    s_barra.SetX(bx + Math.Int((ancho - tramo) * f));
+  }
+}
+Plymouth.SetRefreshFunction(refresco_cb);
+
+fun mensaje_cb(texto) { }
+Plymouth.SetMessageFunction(mensaje_cb);

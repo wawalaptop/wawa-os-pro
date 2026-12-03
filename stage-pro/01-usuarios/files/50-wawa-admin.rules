@@ -1,0 +1,6 @@
+// WAWA OS: la única identidad administradora es root.
+// Las acciones privilegiadas del escritorio (instalar programas, cambiar
+// la configuración del sistema) piden la contraseña de root.
+polkit.addAdminRule(function(action, subject) {
+    return ["unix-user:0"];
+});

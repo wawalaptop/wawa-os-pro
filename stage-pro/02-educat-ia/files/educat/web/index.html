@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDUCAT IA</title>
+<style>
+:root{--ind:#2B1E5E;--ind2:#4A3A8C;--indc:#ECEAF7;--fondo:#F5F6FB;--borde:#E4E6EF;--txt:#1F1B3A;--sub:#6A6785;
+--verde:#4F7A2C;--verdec:#EAF3E1;--ama:#FFF2CC;--amaosc:#6B4700;--rojo:#B3261E;--rojoc:#FCE8E6;--mag:#E7287B}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font-family:"Liberation Sans",Arimo,Arial,sans-serif;color:var(--txt);background:var(--fondo);display:flex;flex-direction:column;overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.oculto{display:none!important}
+/* cabecera */
+header{height:68px;flex:none;display:flex;align-items:center;gap:16px;padding:0 24px;background:#fff;border-bottom:1px solid var(--borde)}
+.marca{display:flex;align-items:center;gap:10px}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--ind);color:#fff;display:flex;align-items:center;justify-content:center}
+.logo svg{width:24px;height:24px}
+.marca b{display:block;font-size:20px;color:var(--ind);letter-spacing:.01em}
+.marca small{font-size:12px;color:var(--sub)}
+.estado{height:26px;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:999px;background:var(--verdec);color:var(--verde);font-size:12px;font-weight:700;white-space:nowrap}
+.estado.cargando{background:var(--ama);color:var(--amaosc)}
+.estado svg{width:14px;height:14px;stroke-width:2.6}
+nav{flex:1;display:flex;justify-content:center;gap:6px}
+nav button{height:40px;display:flex;align-items:center;gap:8px;padding:0 18px;border-radius:999px;border:0;background:transparent;color:var(--txt);font-size:15px;font-weight:700}
+nav button svg{color:var(--ind);width:18px;height:18px}
+nav button[aria-selected=true]{background:var(--ind);color:#fff}
+nav button[aria-selected=true] svg{color:#fff}
+.nova{display:flex;align-items:center;gap:8px;padding:0 12px;height:36px;border-radius:10px;border:1px dashed var(--borde);color:var(--sub);font-size:13px;background:#fff;white-space:nowrap}
+.nova.si{border:1px solid var(--ind);color:var(--ind);font-weight:700}
+.nova svg{width:16px;height:16px}
+.quien{display:flex;align-items:center;gap:10px;text-align:right}
+.quien b{display:block;font-size:14px}.quien small{font-size:12px;color:var(--sub)}
+.avatar{width:38px;height:38px;border-radius:19px;background:var(--ama);color:#8A5A00;display:flex;align-items:center;justify-content:center}
+/* estructura */
+main{flex:1;min-height:0;display:flex}
+.vista{flex:1;min-width:0;display:flex}
+aside{width:272px;flex:none;background:#fff;border-right:1px solid var(--borde);display:flex;flex-direction:column;min-height:0}
+.btn-ind{height:46px;margin:20px 18px 14px;border-radius:12px;background:var(--ind);color:#fff;border:0;display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:.08em}
+.rotulo{padding:4px 18px 6px;font-size:11px;font-weight:700;color:var(--sub);letter-spacing:.08em}
+.lista{flex:1;min-height:0;overflow:auto;padding:0 10px;display:flex;flex-direction:column;gap:2px}
+.item{position:relative;width:100%;text-align:left;padding:12px 40px 12px 14px;border-radius:12px;border:0;background:transparent;color:var(--txt)}
+.item:hover{background:var(--fondo)}
+.item.sel{background:var(--indc)}
+.item b{display:block;font-size:13px;text-transform:uppercase;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item.sel b{color:var(--ind)}
+.item small{display:block;font-size:11px;color:var(--sub);margin-top:3px}
+.item .borrar{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:8px;border:0;background:transparent;color:var(--sub);display:none;align-items:center;justify-content:center}
+.item:hover .borrar,.item:focus-within .borrar{display:flex}
+.item .borrar:hover{background:var(--rojoc);color:var(--rojo)}
+.item .borrar svg{width:16px;height:16px}
+.pie{margin:12px 18px 18px;padding:10px 12px;border-radius:12px;background:var(--fondo);font-size:12px;line-height:1.4;color:var(--sub)}
+.vacio{padding:12px 14px;font-size:13px;color:var(--sub);line-height:1.45}
+.centro{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+/* chat */
+.tarjeta-cab{margin:14px 32px 0;padding:8px 14px;display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--borde);border-radius:16px}
+.tarjeta-cab .logo{width:44px;height:44px}
+.tarjeta-cab b{display:block;font-size:18px;letter-spacing:.02em}
+.tarjeta-cab small{font-size:13px;color:var(--sub)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:999px;border:1px solid var(--borde);background:#fff;color:var(--ind);font-size:13px;font-weight:700}
+.chip svg{width:15px;height:15px}
+.chip.apagado{color:#A3A1B8}
+button.chip:hover{border-color:var(--ind2)}
+#mensajes{flex:1;min-height:0;overflow:auto;padding:16px 32px 12px;display:flex;flex-direction:column;gap:12px}
+.preg{align-self:flex-end;max-width:min(560px,80%);padding:12px 18px;border-radius:16px 16px 4px 16px;background:var(--ind);color:#fff;font-size:15px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word}
+.resp{display:flex;gap:12px;align-items:flex-start}
+.resp .logo{width:34px;height:34px;border-radius:17px}
+.resp .logo svg{width:20px;height:20px}
+.globo{max-width:min(780px,86%);padding:12px 18px 10px;border-radius:4px 16px 16px 16px;background:#fff;border:1px solid var(--borde);font-size:15px;line-height:1.55}
+.globo p{margin:0 0 8px}
+.globo pre{background:#1F1B3A;color:#F5F6FB;padding:10px 12px;border-radius:10px;overflow:auto;font-size:13px}
+.globo code{font-family:"Liberation Mono",monospace;font-size:13px}
+.globo ul,.globo ol{margin:0 0 8px;padding-left:22px}
+.pensando{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:14px}
+.puntos span{display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:4px;background:var(--ind2);animation:salto 1s infinite ease-in-out}
+.puntos span:nth-child(2){animation-delay:.15s}.puntos span:nth-child(3){animation-delay:.3s}
+@keyframes salto{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.puntos span{animation:none}}
+.cuenta{display:inline-flex;align-items:center;gap:8px;margin:2px 6px 6px 0;padding:6px 12px;border-radius:10px;background:var(--ama);color:var(--amaosc);font-size:13px;font-weight:700}
+.cuenta.mal{background:var(--rojoc);color:var(--rojo)}
+.cuenta svg{width:16px;height:16px}
+.fuente{margin-top:4px;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:var(--verdec)}
+.fuente .ic{width:34px;height:34px;border-radius:10px;background:#fff;color:var(--verde);display:flex;align-items:center;justify-content:center;flex:none}
+.fuente div.t{flex:1;min-width:0}
+.fuente small{display:block;font-size:11px;font-weight:700;color:var(--verde);letter-spacing:.06em}
+.fuente b{font-size:14px;color:#2F4A1A}
+.fuente button{height:32px;display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:10px;border:0;background:#fff;color:var(--verde);font-size:13px;font-weight:700}
+.fuente button svg{width:15px;height:15px}
+.acciones{display:flex;gap:6px;margin-top:6px}
+.acciones button{height:28px;display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:8px;border:0;background:transparent;color:var(--sub);font-size:12px;font-weight:700}
+.acciones button:hover{background:var(--fondo);color:var(--ind)}
+.acciones svg{width:15px;height:15px}
+.error{padding:10px 14px;border-radius:12px;background:var(--rojoc);color:var(--rojo);font-size:14px}
+.bienvenida{margin:auto;text-align:center;max-width:520px;color:var(--sub);font-size:15px;line-height:1.5}
+.bienvenida b{display:block;color:var(--txt);font-size:22px;margin:10px 0 6px}
+.bienvenida .chips{justify-content:center;margin-top:14px}
+.entrada{padding:0 32px 14px}
+.caja-entrada{display:flex;align-items:flex-end;gap:12px;padding:7px 8px 7px 20px;background:#fff;border:1px solid var(--borde);border-radius:16px;box-shadow:0 2px 10px rgba(43,30,94,.05)}
+.caja-entrada textarea{flex:1;border:0;resize:none;font:inherit;font-size:16px;line-height:1.4;max-height:140px;padding:11px 0;background:transparent;color:var(--txt);outline:none}
+.enviar{width:46px;height:46px;border-radius:12px;border:0;background:var(--ind);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.enviar:disabled{background:#BDB8D6;cursor:default}
+.nota{margin-top:8px;font-size:12px;color:var(--sub);text-align:center}
+/* inglés */
+.ingles{flex:1;min-width:0;display:flex;flex-direction:column;padding:18px 32px;gap:16px;overflow:auto}
+.pares{display:flex;gap:14px;align-items:stretch;min-height:210px}
+.idioma{flex:1;display:flex;flex-direction:column;background:#fff;border:1px solid var(--borde);border-radius:18px;padding:16px 20px}
+.idioma.salida{background:var(--indc)}
+.idioma .cab{display:flex;align-items:center;justify-content:space-between}
+.idioma .cab b{font-size:13px;color:var(--ind);letter-spacing:.08em}
+.idioma .cab small{font-size:12px;color:var(--sub)}
+.idioma textarea,.idioma .texto{flex:1;border:0;resize:none;background:transparent;font:inherit;font-size:22px;line-height:1.4;color:var(--txt);padding:12px 0;outline:none;min-height:90px}
+.idioma .texto.vacio-t{color:#A3A1B8;font-size:18px}
+.girar{align-self:center;width:48px;height:48px;border-radius:24px;border:0;background:var(--ind);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.fila2{display:flex;gap:14px;flex:1;min-height:200px}
+.panel{background:#fff;border:1px solid var(--borde);border-radius:18px;padding:16px 20px}
+.panel h3{margin:0 0 8px;font-size:13px;color:var(--ind);letter-spacing:.06em}
+.panel p{margin:0 0 8px;font-size:15px;line-height:1.55}
+.guardar-form{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.guardar-form input{height:34px;border:1px solid var(--borde);border-radius:8px;padding:0 10px;font:inherit;font-size:14px;width:150px}
+.opcion{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--borde);background:#fff;color:var(--ind);font-weight:700;font-size:14px}
+.opcion.bien{background:var(--verdec);border-color:var(--verde);color:var(--verde)}
+.opcion.mal{background:var(--rojoc);border-color:var(--rojo);color:var(--rojo)}
+/* wikipedia */
+.buscador{margin:20px 18px 12px;height:48px;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:12px;border:2px solid var(--ind);background:#fff;color:var(--ind)}
+.buscador input{flex:1;border:0;font:inherit;font-size:16px;outline:none;color:var(--txt);background:transparent;min-width:0}
+.res{width:100%;text-align:left;padding:12px 14px;border-radius:12px;border:0;background:transparent;color:var(--txt)}
+.res:hover{background:var(--fondo)}.res.sel{background:var(--indc)}
+.res b{display:block;font-size:15px}.res.sel b{color:var(--ind)}
+.res small{display:block;font-size:12px;color:var(--sub);margin-top:2px;line-height:1.35}
+.articulo{flex:1;min-width:0;padding:18px 32px;display:flex;min-height:0}
+.hoja{flex:1;min-height:0;background:#fff;border:1px solid var(--borde);border-radius:18px;padding:24px 28px;display:flex;flex-direction:column;gap:12px}
+.hoja .etq{align-self:flex-start;font-size:11px;font-weight:700;color:var(--verde);letter-spacing:.08em;padding:4px 10px;border-radius:999px;background:var(--verdec)}
+.hoja h1{margin:0;font-size:32px}
+.hoja .cuerpo{flex:1;min-height:0;overflow:auto;font-size:16px;line-height:1.65;padding-right:8px}
+.hoja .cuerpo p{margin:0 0 12px}
+.btn-grande{height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 18px;border-radius:12px;border:0;background:var(--ind);color:#fff;font-size:15px;font-weight:700}
+@media (max-width:1100px){.nova span,.quien div{display:none}aside{width:230px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="marca"><div class="logo" data-i="robot"></div><div><b>EDUCAT IA</b><small>Tu tutor en la WAWA</small></div></div>
+  <div id="estado" class="estado cargando" role="status"><span data-i="reloj"></span>Preparando…</div>
+  <nav role="tablist" aria-label="Herramientas">
+    <button role="tab" id="tab-chat" aria-selected="true" data-vista="chat"><span data-i="ia"></span>Chat educativo</button>
+    <button role="tab" id="tab-ingles" aria-selected="false" data-vista="ingles"><span data-i="traducir"></span>Inglés</button>
+    <button role="tab" id="tab-wiki" aria-selected="false" data-vista="wiki"><span data-i="libro"></span>Wikipedia</button>
+  </nav>
+  <button id="nova" class="nova" disabled><span data-i="sinwifi"></span><span>NOVA completo: necesita internet</span></button>
+  <div class="quien"><div><b>Estudiante</b><small id="equipo">WAWA</small></div><div class="avatar" data-i="usuario"></div></div>
+</header>
+
+<main>
+<!-- ================= CHAT ================= -->
+<section class="vista" id="vista-chat" role="tabpanel" aria-labelledby="tab-chat">
+  <aside>
+    <button class="btn-ind" id="nueva"><span data-i="mas"></span>NUEVA CONVERSACIÓN</button>
+    <div class="rotulo">TUS CONVERSACIONES</div>
+    <div class="lista" id="conversaciones"></div>
+    <div class="pie">Tus conversaciones se guardan en esta WAWA, aunque la apagues. Con internet puedes seguir en NOVA.</div>
+  </aside>
+  <div class="centro">
+    <div class="tarjeta-cab">
+      <div class="logo" data-i="ia"></div>
+      <div style="flex:1"><b>CHAT CON EDUCAT</b><small>Tutor educativo · responde desde tu WAWA, sin internet</small></div>
+      <div class="chips"><span class="chip" id="chip-wiki"><span data-i="libro"></span>Wikipedia local</span><span class="chip"><span data-i="calculadora"></span>Calculadora</span></div>
+    </div>
+    <div id="mensajes" aria-live="polite"></div>
+    <div class="entrada">
+      <div class="caja-entrada">
+        <textarea id="pregunta" rows="1" placeholder="Escribe tu pregunta…" aria-label="Escribe tu pregunta"></textarea>
+        <button class="enviar" id="enviar" aria-label="Enviar"><span data-i="enviar"></span></button>
+      </div>
+      <div class="nota">EDUCAT puede equivocarse. Si algo no te cuadra, revisa la fuente o pregúntale a tu profe.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= INGLÉS ================= -->
+<section class="vista oculto" id="vista-ingles" role="tabpanel" aria-labelledby="tab-ingles">
+  <aside>
+    <button class="btn-ind" id="nueva-frase"><span data-i="mas"></span>NUEVA FRASE</button>
+    <div class="rotulo">MIS PALABRAS</div>
+    <div class="lista" id="palabras"></div>
+    <div class="pie">El traductor funciona sin internet. Tus palabras guardadas se quedan en esta WAWA.</div>
+  </aside>
+  <div class="ingles">
+    <div class="pares">
+      <div class="idioma">
+        <div class="cab"><b id="rot-origen">ESPAÑOL</b><small>Escribe o pega una frase</small></div>
+        <textarea id="origen" placeholder="Por ejemplo: Mañana voy a estudiar con mis amigos." aria-label="Frase para traducir"></textarea>
+        <div class="chips"><button class="chip" id="traducir"><span data-i="traducir"></span>Traducir</button><button class="chip" id="borrar-frase"><span data-i="papelera"></span>Borrar</button></div>
+      </div>
+      <button class="girar" id="girar" aria-label="Cambiar idioma"><span data-i="cambiar"></span></button>
+      <div class="idioma salida">
+        <div class="cab"><b id="rot-destino">INGLÉS</b><small>Traducción</small></div>
+        <div class="texto vacio-t" id="destino" aria-live="polite">Aquí aparece la traducción.</div>
+        <div class="chips"><button class="chip" id="escuchar-trad" disabled><span data-i="volumen"></span>Escuchar</button><button class="chip" id="copiar" disabled><span data-i="copiar"></span>Copiar</button><button class="chip" id="guardar" disabled><span data-i="estrella"></span>Guardar palabras</button></div>
+        <div class="guardar-form oculto" id="form-guardar">
+          <input id="g-en" placeholder="en inglés" aria-label="Palabra en inglés"><input id="g-es" placeholder="en español" aria-label="Palabra en español">
+          <button class="chip" id="g-ok"><span data-i="check"></span>Guardar</button>
+        </div>
+      </div>
+    </div>
+    <div class="fila2">
+      <div class="panel" style="flex:1.4;display:flex;gap:14px">
+        <div class="logo" style="width:34px;height:34px;border-radius:17px;flex:none" data-i="robot"></div>
+        <div style="flex:1;min-width:0"><h3>¿POR QUÉ SE DICE ASÍ?</h3><div id="explicacion" class="globo" style="border:0;padding:0;max-width:none"><p style="color:var(--sub)">Traduce una frase y EDUCAT te explica la gramática.</p></div></div>
+      </div>
+      <div class="panel" style="flex:1;display:flex;flex-direction:column;gap:10px">
+        <h3>PRACTICA CON ESTA FRASE</h3>
+        <div id="practica" style="font-size:15px;line-height:1.5;color:var(--sub)">Cuando traduzcas, aquí aparece un ejercicio.</div>
+        <div class="chips" id="opciones"></div>
+        <div style="margin-top:auto;font-size:12px;color:var(--sub)">Las preguntas salen de las frases que traduces.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= WIKIPEDIA ================= -->
+<section class="vista oculto" id="vista-wiki" role="tabpanel" aria-labelledby="tab-wiki">
+  <aside style="width:300px">
+    <form class="buscador" id="form-buscar" role="search"><span data-i="lupa"></span><input id="buscar" placeholder="Busca un tema…" aria-label="Buscar en la Wikipedia"></form>
+    <div class="rotulo">RESULTADOS</div>
+    <div class="lista" id="resultados"><div class="vacio">Escribe un tema: Machu Picchu, el ciclo del agua, los volcanes…</div></div>
+    <div class="pie" id="pie-wiki">Wikipedia en español guardada en tu WAWA. No necesita internet.</div>
+  </aside>
+  <div class="articulo">
+    <div class="hoja" id="hoja">
+      <div class="bienvenida"><span data-i="libro" style="display:inline-flex;color:var(--verde)"></span><b>La Wikipedia en tu WAWA</b>Busca cualquier tema a la izquierda. Si algo no se entiende, pídele a EDUCAT que te lo explique.</div>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const ICONOS = {"ia": "<path d=\"M4 5h16v11H9l-5 4z\"/><path d=\"M12 7.2l1 2.1 2.1 1-2.1 1-1 2.1-1-2.1-2.1-1 2.1-1z\"/>", "robot": "<rect x=\"5\" y=\"8\" width=\"14\" height=\"11\" rx=\"3\"/><path d=\"M12 4v4M9 13h.01M15 13h.01M9.5 16.5h5\"/><circle cx=\"12\" cy=\"3.5\" r=\"1\"/>", "traducir": "<path d=\"M3 5h9M7.5 3v2M5 5c.6 3 2.6 5.5 5.5 6.5M10 5c-.6 3-2.8 5.6-6 7\"/><path d=\"M12.5 21l4-9 4 9M14 18h5\"/>", "libro": "<path d=\"M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z\"/><path d=\"M12 6v14\"/>", "lupa": "<circle cx=\"11\" cy=\"11\" r=\"6.5\"/><path d=\"M20 20l-4.3-4.3\"/>", "mas": "<path d=\"M12 5v14M5 12h14\"/>", "enviar": "<path d=\"M4 12l16-8-6 16-3-7z\"/><path d=\"M11 13l9-9\"/>", "volumen": "<path d=\"M4 9h4l5-4v14l-5-4H4z\"/><path d=\"M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12\"/>", "copiar": "<rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"2\"/><path d=\"M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3\"/>", "estrella": "<path d=\"M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.4l-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z\"/>", "papelera": "<path d=\"M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5\"/>", "externo": "<path d=\"M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5\"/>", "calculadora": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2.5\"/><path d=\"M8.5 7h7M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01M8.5 15.5h.01M12 15.5h.01M15.5 15.5h.01\"/>", "check": "<path d=\"M5 12.5l4.5 4.5L19 7.5\"/>", "sinwifi": "<path d=\"M3 3l18 18\"/><path d=\"M5 12a10 10 0 0 1 4-2.5M19 12a10 10 0 0 0-5.5-2.8M8.5 15.5a5 5 0 0 1 7 0\"/><circle cx=\"12\" cy=\"19\" r=\"1\"/>", "wifi": "<path d=\"M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0\"/><circle cx=\"12\" cy=\"19\" r=\"1\"/><path d=\"M2 8.5a15 15 0 0 1 20 0\"/>", "foco": "<path d=\"M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z\"/>", "ayuda": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01\"/>", "der": "<path d=\"M9 5l7 7-7 7\"/>", "usuario": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4.5 20a7.5 7.5 0 0 1 15 0\"/>", "cerrar": "<path d=\"M7 7l10 10M17 7L7 17\"/>", "texto": "<path d=\"M5 5h14M12 5v14M9 19h6\"/>", "izq": "<path d=\"M15 5l-7 7 7 7\"/>"};
+ICONOS.reloj = '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>';
+ICONOS.cambiar = '<path d="M4 8h14l-3-3M20 16H6l3 3"/>';
+ICONOS.parar = '<rect x="7" y="7" width="10" height="10" rx="2"/>';
+ICONOS.alerta = '<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/>';
+const svg = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONOS[n] || ''}</svg>`;
+function pintarIconos(raiz = document) { raiz.querySelectorAll('[data-i]').forEach(e => { if (!e.dataset.pintado) { e.insertAdjacentHTML('afterbegin', svg(e.dataset.i)); e.dataset.pintado = 1; } }); }
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function md(texto) {
+  const bloques = [];
+  let t = esc(texto).replace(/```(\w*)\n?([\s\S]*?)```/g, (m, l, c) => { bloques.push(`<pre><code>${c.replace(/\n$/, '')}</code></pre>`); return `\u0000${bloques.length - 1}\u0000`; });
+  t = t.replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/(^|\s)\*([^*\n]+)\*(?=\s|$|[.,;:!?])/g, '$1<i>$2</i>');
+  const html = t.split(/\n{2,}/).map(p => {
+    const lineas = p.split('\n');
+    if (lineas.every(l => /^\s*([-*•]|\d+[.)])\s+/.test(l))) {
+      const ord = /^\s*\d/.test(lineas[0]);
+      return `<${ord ? 'ol' : 'ul'}>${lineas.map(l => `<li>${l.replace(/^\s*([-*•]|\d+[.)])\s+/, '')}</li>`).join('')}</${ord ? 'ol' : 'ul'}>`;
+    }
+    return /^\u0000\d+\u0000$/.test(p.trim()) ? p : `<p>${p.replace(/\n/g, '<br>')}</p>`;
+  }).join('');
+  return html.replace(/\u0000(\d+)\u0000/g, (m, i) => bloques[+i]);
+}
+
+async function api(ruta, opciones = {}) {
+  const r = await fetch(ruta, {headers: {'Content-Type': 'application/json'}, ...opciones});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Algo falló');
+  return d;
+}
+
+// Lee eventos de un POST (text/event-stream)
+async function eventos(ruta, cuerpo, manejar) {
+  const r = await fetch(ruta, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(cuerpo)});
+  if (!r.ok || !r.body) throw new Error('No se pudo conectar con EDUCAT');
+  const lector = r.body.getReader(); const dec = new TextDecoder(); let buf = '';
+  for (;;) {
+    const {value, done} = await lector.read(); if (done) break;
+    buf += dec.decode(value, {stream: true});
+    let i;
+    while ((i = buf.indexOf('\n\n')) >= 0) {
+      const bloque = buf.slice(0, i); buf = buf.slice(i + 2);
+      const ev = (bloque.match(/^event: (.*)$/m) || [])[1]; const dato = (bloque.match(/^data: (.*)$/m) || [])[1];
+      if (ev && dato) manejar(ev, JSON.parse(dato));
+    }
+  }
+}
+
+// ----------------------------------------------------------- voz (oración por oración)
+const Lector = {
+  activo: null,
+  async leer(texto, idioma, boton) {
+    if (this.activo) { const b = this.activo.boton; this.parar(); if (b === boton) return; }
+    const frases = texto.replace(/```[\s\S]*?```/g, ' ').replace(/[*_#`]/g, '').match(/[^.!?¡¿\n]+[.!?]*|[¡¿][^.!?\n]+[.!?]*/g)?.map(f => f.trim()).filter(f => f.length > 1) || [];
+    if (!frases.length) return;
+    const estado = {boton, parado: false, audio: null};
+    this.activo = estado; this._boton(boton, true);
+    const pedir = (f) => fetch('/api/voz', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({texto: f, idioma})}).then(r => r.ok ? r.blob() : null).catch(() => null);
+    let siguiente = pedir(frases[0]);
+    for (let k = 0; k < frases.length && !estado.parado; k++) {
+      const blob = await siguiente;
+      siguiente = k + 1 < frases.length ? pedir(frases[k + 1]) : null; // se prepara la próxima mientras suena esta
+      if (!blob || estado.parado) break;
+      await new Promise(res => { const a = new Audio(URL.createObjectURL(blob)); estado.audio = a; a.onended = a.onerror = res; a.play().catch(res); });
+    }
+    if (this.activo === estado) this.parar();
+  },
+  parar() { if (!this.activo) return; this.activo.parado = true; this.activo.audio?.pause(); this._boton(this.activo.boton, false); this.activo = null; },
+  _boton(b, on) { if (!b) return; b.innerHTML = on ? svg('parar') + 'Detener' : svg('volumen') + 'Escuchar'; }
+};
+
+// ----------------------------------------------------------- estado general
+let ESTADO = {voz: [], wikipedia: null};
+async function revisarEstado() {
+  try {
+    ESTADO = await api('/api/estado');
+    $('#equipo').textContent = ESTADO.equipo || 'WAWA';
+    const e = $('#estado');
+    if (ESTADO.ia) { e.className = 'estado'; e.innerHTML = svg('check') + 'Funciona sin internet'; }
+    else { e.className = 'estado cargando'; e.innerHTML = svg('reloj') + 'Se prepara al preguntar'; }
+    const n = $('#nova');
+    if (ESTADO.nova && ESTADO.nova_url) { n.className = 'nova si'; n.disabled = false; n.innerHTML = svg('wifi') + '<span>Hay internet: abrir NOVA completo</span>'; }
+    else { n.className = 'nova'; n.disabled = true; n.innerHTML = svg('sinwifi') + '<span>NOVA completo: necesita internet</span>'; }
+    $('#chip-wiki').classList.toggle('apagado', !ESTADO.wikipedia);
+    $('#escuchar-trad').classList.toggle('oculto', !ESTADO.voz.length);
+  } catch (_) {}
+}
+$('#nova').onclick = () => ESTADO.nova_url && window.open(ESTADO.nova_url, '_blank');
+
+// ----------------------------------------------------------- pestañas
+function irA(vista) {
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.vista === vista));
+  document.querySelectorAll('.vista').forEach(v => v.classList.toggle('oculto', v.id !== 'vista-' + vista));
+  Lector.parar();
+  if (vista === 'chat') $('#pregunta').focus(); else if (vista === 'ingles') $('#origen').focus(); else $('#buscar').focus();
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => irA(b.dataset.vista));
+
+// ----------------------------------------------------------- CHAT
+let conversacion = null, ocupado = false;
+const SUGERENCIAS = ['¿Qué es la fotosíntesis?', '¿Cuánto es 4 × 3,50?', '¿Quién fue Túpac Amaru II?', 'Explícame las fracciones'];
+
+function fecha(iso) {
+  const d = new Date(iso), hoy = new Date(); const ayer = new Date(Date.now() - 864e5);
+  if (d.toDateString() === hoy.toDateString()) return 'Hoy ' + d.toLocaleTimeString('es-PE', {hour: '2-digit', minute: '2-digit'});
+  if (d.toDateString() === ayer.toDateString()) return 'Ayer';
+  return d.toLocaleDateString('es-PE', {day: 'numeric', month: 'short'});
+}
+
+async function cargarConversaciones() {
+  const lista = await api('/api/conversaciones').catch(() => []);
+  const c = $('#conversaciones');
+  c.innerHTML = lista.length ? '' : '<div class="vacio">Aún no tienes conversaciones. ¡Haz tu primera pregunta!</div>';
+  for (const x of lista) {
+    const b = document.createElement('div');
+    b.className = 'item' + (x.id === conversacion ? ' sel' : ''); b.tabIndex = 0; b.setAttribute('role', 'button');
+    b.innerHTML = `<b>${esc(x.titulo)}</b><small>${esc(fecha(x.actualizada))}</small><button class="borrar" aria-label="Borrar conversación">${svg('papelera')}</button>`;
+    b.onclick = (ev) => { if (!ev.target.closest('.borrar')) abrirConversacion(x.id); };
+    b.onkeydown = (ev) => { if (ev.key === 'Enter') abrirConversacion(x.id); };
+    b.querySelector('.borrar').onclick = async () => {
+      const btn = b.querySelector('.borrar');
+      if (!btn.dataset.seguro) { btn.dataset.seguro = 1; btn.innerHTML = svg('check'); btn.style.display = 'flex'; btn.setAttribute('aria-label', 'Confirmar borrado'); setTimeout(() => { if (btn.isConnected) { delete btn.dataset.seguro; btn.innerHTML = svg('papelera'); btn.style.display = ''; } }, 3000); return; }
+      await api('/api/conversaciones/' + x.id, {method: 'DELETE'}).catch(() => {});
+      if (conversacion === x.id) nuevaConversacion();
+      cargarConversaciones();
+    };
+    c.appendChild(b);
+  }
+}
+
+function bienvenida() {
+  $('#mensajes').innerHTML = `<div class="bienvenida"><span class="logo" style="margin:0 auto;width:56px;height:56px">${svg('robot')}</span><b>¿Qué quieres aprender hoy?</b>Pregúntame de cualquier curso. Si lo encuentro en la Wikipedia de tu WAWA, te digo de dónde saqué la información.<div class="chips">${SUGERENCIAS.map(s => `<button class="chip sugerencia">${esc(s)}</button>`).join('')}</div></div>`;
+  document.querySelectorAll('.sugerencia').forEach(b => b.onclick = () => enviar(b.textContent));
+}
+
+function nuevaConversacion() { conversacion = null; bienvenida(); cargarConversaciones(); $('#pregunta').focus(); }
+$('#nueva').onclick = nuevaConversacion;
+
+function burbujaPregunta(t) { const d = document.createElement('div'); d.className = 'preg'; d.textContent = t; $('#mensajes').appendChild(d); }
+function burbujaRespuesta() {
+  const d = document.createElement('div'); d.className = 'resp';
+  d.innerHTML = `<div class="logo">${svg('robot')}</div><div class="globo"><div class="texto"></div><div class="extras"></div></div>`;
+  $('#mensajes').appendChild(d); return d;
+}
+function abajo() { const m = $('#mensajes'); m.scrollTop = m.scrollHeight; }
+
+function pintarExtras(burbuja, texto, fuente, calculos, ultima) {
+  const ex = burbuja.querySelector('.extras'); let h = '';
+  for (const c of calculos || []) {
+    h += c.correcto ? `<span class="cuenta">${svg('calculadora')}Cuenta verificada: ${esc(c.expresion)} = ${esc(c.resultado)}</span>`
+                    : `<span class="cuenta mal">${svg('alerta')}Revisa: ${esc(c.expresion)} = ${esc(c.resultado)} (no ${esc(c.dicho)})</span>`;
+  }
+  if (fuente) h += `<div class="fuente"><div class="ic">${svg('libro')}</div><div class="t"><small>FUENTE · WIKIPEDIA EN TU WAWA</small><b>${esc(fuente.titulo)}</b></div><button class="leer">${svg('externo')}Leer el artículo</button></div>`;
+  h += `<div class="acciones">${ESTADO.voz.length ? `<button class="escuchar">${svg('volumen')}Escuchar</button>` : ''}<button class="copiar-r">${svg('copiar')}Copiar</button></div>`;
+  ex.innerHTML = h;
+  ex.querySelector('.leer')?.addEventListener('click', () => { irA('wiki'); abrirArticulo(fuente.ruta); });
+  ex.querySelector('.escuchar')?.addEventListener('click', (e) => Lector.leer(texto, 'es', e.currentTarget));
+  ex.querySelector('.copiar-r').addEventListener('click', (e) => { navigator.clipboard?.writeText(texto); e.currentTarget.innerHTML = svg('check') + 'Copiado'; });
+  document.querySelectorAll('#mensajes .seguir').forEach(x => x.remove());
+  if (ultima) {
+    const s = document.createElement('div'); s.className = 'chips seguir'; s.style.paddingLeft = '46px';
+    s.innerHTML = [['foco', 'Explícamelo más fácil'], ['ayuda', 'Hazme 3 preguntas'], ['der', fuente ? '¿Qué pasó después?' : 'Dame un ejemplo']].map(([i, t]) => `<button class="chip">${svg(i)}${esc(t)}</button>`).join('');
+    s.querySelectorAll('button').forEach(b => b.onclick = () => enviar(b.textContent));
+    $('#mensajes').appendChild(s);
+  }
+}
+
+async function abrirConversacion(id) {
+  Lector.parar();
+  const c = await api('/api/conversaciones/' + id).catch(() => null); if (!c) return;
+  conversacion = id; $('#mensajes').innerHTML = '';
+  c.mensajes.forEach((m, k) => {
+    if (m.rol === 'estudiante') burbujaPregunta(m.texto);
+    else { const b = burbujaRespuesta(); b.querySelector('.texto').innerHTML = md(m.texto); pintarExtras(b, m.texto, m.fuente, m.calculos, k === c.mensajes.length - 1); }
+  });
+  abajo(); cargarConversaciones();
+}
+
+async function enviar(texto) {
+  texto = (texto ?? $('#pregunta').value).trim();
+  if (!texto || ocupado) return;
+  ocupado = true; $('#enviar').disabled = true; $('#pregunta').value = ''; ajustar();
+  Lector.parar();
+  if (!conversacion) $('#mensajes').innerHTML = '';
+  document.querySelectorAll('#mensajes .seguir').forEach(x => x.remove());
+  burbujaPregunta(texto);
+  const b = burbujaRespuesta(); const caja = b.querySelector('.texto');
+  caja.innerHTML = '<div class="pensando"><span class="puntos"><span></span><span></span><span></span></span>EDUCAT está pensando… la primera respuesta puede tardar un poco.</div>';
+  abajo();
+  let respuesta = '', fuente = null, calculos = [];
+  try {
+    await eventos('/api/chat', {conversacion, texto}, (ev, d) => {
+      if (ev === 'inicio') { conversacion = d.conversacion; fuente = d.fuente; calculos = d.calculos || []; if (d.titulo) cargarConversaciones(); if (fuente) caja.querySelector('.pensando')?.insertAdjacentHTML('beforeend', ` Leyendo «${esc(fuente.titulo)}» en la Wikipedia…`); }
+      else if (ev === 't') { respuesta += d.t; caja.innerHTML = md(respuesta); abajo(); }
+      else if (ev === 'fin') { calculos = d.calculos || calculos; }
+      else if (ev === 'error') { caja.insertAdjacentHTML('beforeend', `<div class="error">${esc(d.mensaje)}</div>`); }
+    });
+  } catch (e) { caja.innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+  if (respuesta) pintarExtras(b, respuesta, fuente, calculos, true);
+  ocupado = false; $('#enviar').disabled = false; abajo(); $('#pregunta').focus();
+  revisarEstado(); cargarConversaciones();
+}
+function ajustar() { const t = $('#pregunta'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 140) + 'px'; }
+$('#pregunta').addEventListener('input', ajustar);
+$('#pregunta').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); enviar(); } });
+$('#enviar').onclick = () => enviar();
+
+// ----------------------------------------------------------- INGLÉS
+let haciaIngles = true, ultimaTraduccion = '';
+const COMUNES = ['do', 'make', 'go', 'have', 'take', 'play', 'read', 'write', 'school', 'house', 'water', 'today', 'always', 'never', 'big', 'happy', 'teacher', 'book'];
+const VACIAS_EN = new Set('the a an to of in on at and or is are am i you he she it we they my your his her our their with for from be will going this that'.split(' '));
+
+function rotulos() {
+  $('#rot-origen').textContent = haciaIngles ? 'ESPAÑOL' : 'INGLÉS';
+  $('#rot-destino').textContent = haciaIngles ? 'INGLÉS' : 'ESPAÑOL';
+  $('#origen').placeholder = haciaIngles ? 'Por ejemplo: Mañana voy a estudiar con mis amigos.' : 'For example: I like to play football.';
+}
+$('#girar').onclick = () => { haciaIngles = !haciaIngles; const d = ultimaTraduccion; if (d) { $('#origen').value = d; } rotulos(); limpiarSalida(); };
+function limpiarSalida() { ultimaTraduccion = ''; const d = $('#destino'); d.className = 'texto vacio-t'; d.textContent = 'Aquí aparece la traducción.'; ['#escuchar-trad', '#copiar', '#guardar'].forEach(s => $(s).disabled = true); $('#form-guardar').classList.add('oculto'); }
+$('#borrar-frase').onclick = () => { $('#origen').value = ''; limpiarSalida(); $('#origen').focus(); };
+$('#nueva-frase').onclick = $('#borrar-frase').onclick;
+
+async function traducir() {
+  const t = $('#origen').value.trim(); if (!t || ocupado) return;
+  ocupado = true; const d = $('#destino'); d.className = 'texto vacio-t'; d.innerHTML = '<span class="puntos"><span></span><span></span><span></span></span> Traduciendo…';
+  try {
+    const r = await api('/api/traducir', {method: 'POST', body: JSON.stringify({texto: t, a: haciaIngles ? 'en' : 'es'})});
+    ultimaTraduccion = r.traduccion; d.className = 'texto'; d.textContent = r.traduccion;
+    ['#escuchar-trad', '#copiar', '#guardar'].forEach(s => $(s).disabled = false);
+    practica(haciaIngles ? r.traduccion : t);
+    ocupado = false; explicar(t, r.traduccion);
+  } catch (e) { d.className = 'texto vacio-t'; d.textContent = e.message; ocupado = false; }
+}
+$('#traducir').onclick = traducir;
+$('#origen').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); traducir(); } });
+
+async function explicar(original, traduccion) {
+  const caja = $('#explicacion'); let texto = '';
+  caja.innerHTML = '<div class="pensando"><span class="puntos"><span></span><span></span><span></span></span>Preparando la explicación…</div>';
+  ocupado = true;
+  try {
+    await eventos('/api/explicar', {original, traduccion}, (ev, d) => {
+      if (ev === 't') { texto += d.t; caja.innerHTML = md(texto); }
+      else if (ev === 'error') caja.innerHTML = `<div class="error">${esc(d.mensaje)}</div>`;
+    });
+  } catch (e) { caja.innerHTML = `<div class="error">${esc(e.message)}</div>`; }
+  ocupado = false;
+}
+
+function practica(ingles) {
+  const palabras = ingles.replace(/[^A-Za-z' ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !VACIAS_EN.has(w.toLowerCase()));
+  const op = $('#opciones'); op.innerHTML = '';
+  if (!palabras.length) { $('#practica').textContent = 'Traduce una frase más larga para practicar.'; return; }
+  const objetivo = palabras.reduce((a, b) => b.length > a.length ? b : a);
+  const hueco = ingles.replace(new RegExp(`\\b${objetivo}\\b`), '____');
+  $('#practica').innerHTML = `Completa: <b>${esc(hueco)}</b>`; $('#practica').style.color = 'var(--txt)';
+  const mayus = objetivo[0] === objetivo[0].toUpperCase();
+  const distractores = COMUNES.filter(w => w.toLowerCase() !== objetivo.toLowerCase()).sort(() => Math.random() - .5).slice(0, 2).map(w => mayus ? w[0].toUpperCase() + w.slice(1) : w);
+  [objetivo, ...distractores].sort(() => Math.random() - .5).forEach(w => {
+    const b = document.createElement('button'); b.className = 'opcion'; b.textContent = w;
+    b.onclick = () => { b.classList.add(w === objetivo ? 'bien' : 'mal'); if (w === objetivo) $('#practica').innerHTML = `¡Muy bien! <b>${esc(ingles)}</b>`; };
+    op.appendChild(b);
+  });
+}
+
+$('#escuchar-trad').onclick = (e) => Lector.leer(ultimaTraduccion, haciaIngles ? 'en' : 'es', e.currentTarget);
+$('#copiar').onclick = (e) => { navigator.clipboard?.writeText(ultimaTraduccion); e.currentTarget.innerHTML = svg('check') + 'Copiado'; setTimeout(() => e.target.isConnected && ($('#copiar').innerHTML = svg('copiar') + 'Copiar'), 1500); };
+$('#guardar').onclick = () => {
+  const f = $('#form-guardar'); f.classList.toggle('oculto');
+  const en = haciaIngles ? ultimaTraduccion : $('#origen').value.trim(); const es = haciaIngles ? $('#origen').value.trim() : ultimaTraduccion;
+  if (en.split(/\s+/).length <= 3) { $('#g-en').value = en; $('#g-es').value = es; } else { $('#g-en').value = ''; $('#g-es').value = ''; }
+  $('#g-en').focus();
+};
+$('#g-ok').onclick = async () => {
+  const en = $('#g-en').value.trim(), es = $('#g-es').value.trim(); if (!en || !es) return;
+  await api('/api/palabras', {method: 'POST', body: JSON.stringify({en, es})}).catch(() => {});
+  $('#form-guardar').classList.add('oculto'); cargarPalabras();
+};
+async function cargarPalabras() {
+  const lista = await api('/api/palabras').catch(() => []); const c = $('#palabras');
+  c.innerHTML = lista.length ? '' : '<div class="vacio">Guarda palabras nuevas con la estrella.</div>';
+  for (const p of lista) {
+    const d = document.createElement('div'); d.className = 'item';
+    d.innerHTML = `<b>${esc(p.en)} · ${esc(p.es)}</b><small>${esc(p.nota || fecha(p.creada))}</small><button class="borrar" aria-label="Borrar palabra">${svg('papelera')}</button>`;
+    d.querySelector('.borrar').onclick = async () => { await api('/api/palabras/' + p.id, {method: 'DELETE'}).catch(() => {}); cargarPalabras(); };
+    c.appendChild(d);
+  }
+}
+
+// ----------------------------------------------------------- WIKIPEDIA
+let articulo = null;
+$('#form-buscar').onsubmit = async (e) => {
+  e.preventDefault(); const q = $('#buscar').value.trim(); if (!q) return;
+  const c = $('#resultados');
+  if (!ESTADO.wikipedia) { c.innerHTML = '<div class="vacio">Esta WAWA todavía no tiene la Wikipedia. Pídele al equipo WAWA que la cargue.</div>'; return; }
+  c.innerHTML = '<div class="vacio">Buscando…</div>';
+  const res = await api('/api/wiki/buscar?q=' + encodeURIComponent(q)).catch(() => []);
+  c.innerHTML = res.length ? '' : '<div class="vacio">No encontré ese tema. Prueba con otra palabra.</div>';
+  res.forEach((r, k) => {
+    const b = document.createElement('button'); b.className = 'res'; b.dataset.ruta = r.ruta;
+    b.innerHTML = `<b>${esc(r.titulo)}</b><small>${esc(r.resumen)}</small>`;
+    b.onclick = () => abrirArticulo(r.ruta); c.appendChild(b);
+  });
+  if (res[0]) abrirArticulo(res[0].ruta);
+};
+async function abrirArticulo(ruta) {
+  Lector.parar();
+  document.querySelectorAll('.res').forEach(b => b.classList.toggle('sel', b.dataset.ruta === ruta));
+  const h = $('#hoja');
+  const a = await api('/api/wiki/articulo?ruta=' + encodeURIComponent(ruta)).catch(() => null);
+  if (!a) { h.innerHTML = '<div class="bienvenida">No se pudo abrir ese artículo.</div>'; return; }
+  articulo = a;
+  h.innerHTML = `<span class="etq">WIKIPEDIA · SIN INTERNET</span><h1>${esc(a.titulo)}</h1><div class="cuerpo">${a.parrafos.map(p => `<p>${esc(p)}</p>`).join('') || '<p>Este artículo no tiene texto en la versión resumida.</p>'}</div>
+  <div class="chips"><button class="btn-grande" id="preguntar-art">${svg('ia')}Pregúntale a EDUCAT sobre este tema</button>${ESTADO.voz.length ? `<button class="chip" id="leer-art">${svg('volumen')}Escuchar</button>` : ''}<button class="chip" id="bib-art">${svg('externo')}Abrir en la Biblioteca</button></div>`;
+  $('#preguntar-art').onclick = () => { irA('chat'); conversacion = null; enviar(`Explícame con palabras sencillas: ${a.titulo}`); };
+  $('#leer-art')?.addEventListener('click', (e) => Lector.leer(a.parrafos.slice(0, 3).join(' '), 'es', e.currentTarget));
+  $('#bib-art').onclick = () => window.open(a.biblioteca, '_blank');
+}
+
+// ----------------------------------------------------------- inicio
+pintarIconos(); rotulos();
+const pestana = new URLSearchParams(location.search).get('pestana');
+revisarEstado().then(() => { if (!ESTADO.wikipedia) $('#pie-wiki').textContent = 'Esta WAWA aún no tiene la Wikipedia guardada.'; });
+setInterval(revisarEstado, 20000);
+bienvenida(); cargarConversaciones(); cargarPalabras();
+if (pestana === 'ingles' || pestana === 'wiki') irA(pestana); else $('#pregunta').focus();
+</script>
+</body>
+</html>

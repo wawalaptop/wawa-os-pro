@@ -1,0 +1,16 @@
+#!/bin/sh
+# Mantiene /var/lib/wawa grabándose en la microSD aunque la protección (wawa-proteger)
+# esté activa. Con la protección, el sistema corre sobre una capa en memoria que se borra
+# al reiniciar; aquí se monta encima la carpeta REAL de la microSD para que las
+# conversaciones de EDUCAT IA y las palabras guardadas nunca se pierdan.
+set -e
+DATOS=/var/lib/wawa
+install -d -m 755 "$DATOS"
+if grep -q " / overlay" /proc/mounts && [ -d /media/root-ro ]; then
+  mount -o remount,rw /media/root-ro
+  install -d -m 755 "/media/root-ro$DATOS"
+  install -d -m 750 -o estudiante -g estudiante "/media/root-ro$DATOS/educat"
+  mountpoint -q "$DATOS" || mount --bind "/media/root-ro$DATOS" "$DATOS"
+  echo "wawa-datos: protección activa; $DATOS se graba directo en la microSD"
+fi
+install -d -m 750 -o estudiante -g estudiante "$DATOS/educat"

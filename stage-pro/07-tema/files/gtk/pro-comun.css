@@ -1,0 +1,46 @@
+/* ==========================================================================
+   WAWA OS Pro (GTK) — capa de acentos sobre el tema base de Raspberry Pi OS
+   (o Adwaita si no lo encuentra). Sobrio: solo cambia el color de acento a
+   magenta WAWA y suaviza bordes. El verde #89BB60 marca lo "activo/ok".
+   ========================================================================== */
+@define-color wawa_magenta #E7287B;
+@define-color wawa_magenta_oscuro #CE1073;
+@define-color wawa_verde #89BB60;
+
+@define-color theme_selected_bg_color #E7287B;
+@define-color theme_selected_fg_color #FFFFFF;
+@define-color selected_bg_color #E7287B;
+@define-color selected_fg_color #FFFFFF;
+@define-color accent_color #E7287B;
+@define-color accent_bg_color #E7287B;
+@define-color accent_fg_color #FFFFFF;
+
+selection, *:selected, *:selected:focus,
+treeview.view:selected, treeview.view:selected:focus,
+row:selected, row:selected:focus,
+flowboxchild:selected, iconview:selected,
+flowbox flowboxchild:selected, list row:selected, list > row:selected:focus,
+treeview.view:selected:focus, iconview.view:selected, .view:selected, .view:selected:focus {
+  background-color: @wawa_magenta;
+  color: #FFFFFF;
+}
+entry selection, textview text selection { background-color: alpha(@wawa_magenta, 0.75); color: #FFFFFF; }
+
+entry:focus, spinbutton:focus, textview:focus { border-color: @wawa_magenta; box-shadow: inset 0 0 0 1px alpha(@wawa_magenta, 0.6); }
+
+button.suggested-action, button.default:not(:disabled) {
+  background-image: none; background-color: @wawa_magenta; border-color: @wawa_magenta_oscuro; color: #FFFFFF;
+}
+button.suggested-action:hover { background-color: @wawa_magenta_oscuro; }
+button.destructive-action { background-image: none; background-color: #C0392B; color: #FFFFFF; }
+
+radiobutton.toggle:checked, button.toggle:checked, button.radio:checked, button.radio:checked:hover {
+  background-image: none; background-color: alpha(@wawa_magenta, 0.18); border-color: @wawa_magenta;
+}
+
+switch:checked { background-image: none; background-color: @wawa_verde; border-color: #6E9A49; }
+progressbar progress, levelbar block.filled, scale highlight { background-image: none; background-color: @wawa_magenta; border-color: @wawa_magenta; }
+scale slider:hover { border-color: @wawa_magenta; }
+
+notebook > header tab:checked { box-shadow: inset 0 -2px @wawa_magenta; }
+link, *:link, label link { color: #F06AA4; }

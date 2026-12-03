@@ -1,0 +1,10 @@
+// WAWA OS: el estudiante puede encender y apagar EDUCAT IA local
+// (solo ese servicio, solo desde una sesión activa en la propia laptop).
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") == "educat-ia.service" &&
+        (action.lookup("verb") == "start" || action.lookup("verb") == "stop") &&
+        subject.local && subject.active) {
+        return polkit.Result.YES;
+    }
+});

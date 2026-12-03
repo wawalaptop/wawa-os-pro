@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=WAWA Apariencia
+Comment=Tema oscuro o claro y fondo de escritorio
+Exec=/usr/local/bin/wawa-apariencia
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;DesktopSettings;

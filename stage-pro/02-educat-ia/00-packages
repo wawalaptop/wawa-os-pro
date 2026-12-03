@@ -1,0 +1,5 @@
+git
+cmake
+build-essential
+libgomp1
+python3-pip

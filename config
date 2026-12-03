@@ -1,0 +1,90 @@
+# =============================================================================
+#  WAWA OS Pro - configuración de la imagen (16 años en adelante, uso general)
+#  Este archivo lo lee pi-gen (bash). Las variables propias de WAWA llevan
+#  "export" porque los scripts de cada etapa corren como procesos hijos.
+# =============================================================================
+
+# --- Identidad de la imagen ---------------------------------------------------
+IMG_NAME="wawa-os-pro"
+PI_GEN_RELEASE="WAWA OS Pro"
+RELEASE="trixie"                 # Debian 13 / Raspberry Pi OS Trixie (64 bits)
+DEPLOY_COMPRESSION="xz"
+COMPRESSION_LEVEL=6
+
+# Etapas: base mínima -> Lite -> escritorio -> Raspberry Pi OS completo (utilitarios) -> capa WAWA Pro
+STAGE_LIST="stage0 stage1 stage2 stage3 stage4 stage-pro"
+ENABLE_CLOUD_INIT=0                    # no se usa en las WAWA: arranque más rápido
+
+# Borrar copias intermedias durante la construcción (necesario en GitHub por espacio).
+# Para construir localmente con CONTINUE=1, cambiar a 0.
+export WAWA_LIBERAR_ESPACIO=1
+
+# --- Región: Perú ----------------------------------------------------------------
+TARGET_HOSTNAME="wawa-pro"
+LOCALE_DEFAULT="es_PE.UTF-8"
+KEYBOARD_KEYMAP="latam"
+KEYBOARD_LAYOUT="Spanish (Latin American)"
+TIMEZONE_DEFAULT="America/Lima"
+WPA_COUNTRY="PE"
+
+# --- Usuarios ---------------------------------------------------------------------
+# Única cuenta de uso diario: estudiante (SIN permisos de administrador).
+# El mantenimiento lo hace el personal de WAWA con la cuenta root.
+FIRST_USER_NAME="estudiante"
+FIRST_USER_PASS="wawa"                 # contraseña del estudiante (bloqueo de pantalla)
+DISABLE_FIRST_BOOT_USER_RENAME=1       # sin asistente de primer arranque
+ENABLE_SSH=0                           # 1 solo para soporte técnico remoto
+
+export WAWA_AUTOLOGIN_ESTUDIANTE=1     # 1 = la laptop entra directo como estudiante
+# Contraseña de root, solo para el personal de WAWA. Se pide cuando el
+# estudiante quiere instalar un programa o cambiar algo del sistema.
+# En GitHub se reemplaza por el secreto ROOT_PASS.
+export WAWA_ROOT_PASS="CambiarEstaRoot2026"   # <-- CAMBIAR antes de construir
+
+# --- WAWA OS Pro -------------------------------------------------------------------
+export WAWA_PRO_VERSION="0.0.1"
+# Apariencia con la que arranca (el usuario la cambia en "WAWA Apariencia"):
+#   oscuro (recomendado: más sobrio, cansa menos la vista) | claro
+export WAWA_TEMA_DEFECTO="oscuro"
+export WAWA_FONDO_DEFECTO="01-cordillera-noche.jpg"
+# Programas grandes (QGIS, KiCad, FreeCAD, Kdenlive, LMMS, Octave): 0 = no van en la imagen
+# (construcción más rápida); quedan "por pedido". Poner 1 para incluirlos.
+export WAWA_PAQUETES_PESADOS=0
+# Íconos Tela (GPL-3.0, vinceliuice/Tela-icon-theme), versión fija, color magenta WAWA.
+export WAWA_TELA_REPO="https://github.com/vinceliuice/Tela-icon-theme.git"
+export WAWA_TELA_COMMIT="a1fffc5bfab716bd022dd228ee96fe3965cdb33d"
+
+# --- EDUCAT IA ---------------------------------------------------------------------
+# Modo de funcionamiento (se puede cambiar después en /etc/wawa/educat-ia.env):
+#   auto     -> en línea si hay internet (y IA_URL está configurada); si no hay, modelo
+#               local (desde 3,5 GB de RAM; la Pi de 4 GB entra).
+#   en-linea -> siempre por internet (no usa RAM de la laptop)
+#   local    -> siempre con el modelo de la laptop (se carga al abrir EDUCAT IA)
+export WAWA_IA_MODO="auto"
+# Dirección web de EDUCAT IA en línea: NOVA (SaaS). Sin internet se usa EDUCAT IA sin conexión.
+export WAWA_IA_URL="https://nova.iaeducat.com"
+
+# Modelo local (solo se carga en RAM si se usa el modo local).
+export WAWA_LLAMA_REPO="https://github.com/ggml-org/llama.cpp.git"
+export WAWA_LLAMA_REF="v1.1.0"
+export WAWA_LLAMA_ARCH="armv8-a"       # Pi 4 = ARMv8.0. Pi 5: armv8.2-a+dotprod
+# Qwen 3.5 0.8B (Apache 2.0): ganó la prueba en la Pi 4 de 4 GB (herramientas/prueba-ia, nov. 2026):
+# mismo acierto que Qwen 2.5 1.5B, 45 % más rápido, ~950 MB de RAM y carga en 5 s.
+export WAWA_MODELO_ARCHIVO="qwen3.5-0.8b-q4_k_m.gguf"
+export WAWA_MODELO_URL="https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/main/Qwen3.5-0.8B-Q4_K_M.gguf"
+export WAWA_MODELO_SHA256=""           # opcional: si se indica, se verifica
+export WAWA_IA_PUERTO=8080
+export WAWA_IA_CONTEXTO=4096
+export WAWA_IA_HILOS=4
+export WAWA_IA_REPOSO=600              # segundos sin uso tras los cuales el modelo sale de la RAM
+
+# Voz de EDUCAT IA (Piper, sin internet). Binario MIT de rhasspy/piper; voces de rhasspy/piper-voices.
+export WAWA_PIPER_URL="https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_aarch64.tar.gz"
+export WAWA_VOZ_ES="https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/ald/medium/es_MX-ald-medium.onnx"
+export WAWA_VOZ_EN="https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx"
+# Lector de la Wikipedia (.zim) para EDUCAT IA
+export WAWA_LIBZIM="libzim==4.1.0"
+
+# --- Grabador de pantalla (Botspot Screen Recorder, GPL-3.0) -------------------------
+export WAWA_BSR_REPO="https://github.com/Botspot/botspot-screen-recorder.git"
+export WAWA_BSR_COMMIT="d1dcf4627ae088d99ac063043b3a0920b579e72a"

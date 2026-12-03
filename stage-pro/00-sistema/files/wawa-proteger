@@ -1,0 +1,28 @@
+#!/bin/bash
+# Activa o desactiva el sistema de archivos de solo lectura (overlayfs).
+# Con la protección activa, un corte de energía no corrompe la microSD y cada
+# reinicio deja la laptop "como nueva". Los cambios de los usuarios se pierden.
+#
+# Solo root (personal de WAWA). Desde la sesión del estudiante:
+#   su -c 'wawa-proteger on'      -> activar (requiere reiniciar)
+#   su -c 'wawa-proteger off'     -> desactivar para instalar/actualizar
+#   wawa-proteger estado
+
+set -e
+case "${1:-estado}" in
+  on)
+    [ "$(id -u)" -eq 0 ] || { echo "Solo root: su -c 'wawa-proteger on'"; exit 1; }
+    raspi-config nonint do_overlayfs 0
+    echo "Protección ACTIVADA. Reinicia para aplicarla: reboot"
+    ;;
+  off)
+    [ "$(id -u)" -eq 0 ] || { echo "Solo root: su -c 'wawa-proteger off'"; exit 1; }
+    raspi-config nonint do_overlayfs 1
+    echo "Protección DESACTIVADA. Reinicia para aplicarla: reboot"
+    ;;
+  estado)
+    if grep -q " / overlay" /proc/mounts; then echo "Activa"; else echo "Desactivada"; fi
+    ;;
+  *)
+    echo "Uso: wawa-proteger on|off|estado (on/off solo como root)"; exit 1 ;;
+esac

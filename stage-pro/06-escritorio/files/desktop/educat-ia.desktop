@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=EDUCAT IA
+Comment=Asistente de IA educativa (en línea o sin conexión)
+Exec=/usr/local/bin/wawa-educat-ia
+Icon=wawa-educat-ia
+Terminal=false
+Categories=Education;

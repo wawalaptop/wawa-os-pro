@@ -1,0 +1,13 @@
+#!/bin/bash
+# Captura de pantalla para WAWA: el estudiante elige una zona (o hace clic para toda
+# la pantalla) y la abre en swappy para dibujar flechas, resaltar y guardar.
+set -o pipefail
+command -v grim >/dev/null || exit 1
+zona="$(slurp 2>/dev/null)"
+[ -z "$zona" ] && exit 0          # canceló con Esc
+if command -v swappy >/dev/null; then
+  grim -g "$zona" - | swappy -f -
+else
+  mkdir -p "$HOME/Mis trabajos"
+  grim -g "$zona" "$HOME/Mis trabajos/captura-$(date +%Y%m%d-%H%M%S).png"
+fi

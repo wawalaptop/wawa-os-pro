@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Sesión WAWA OS Pro
+Exec=/usr/local/bin/wawa-sesion
+NoDisplay=true
+Terminal=false

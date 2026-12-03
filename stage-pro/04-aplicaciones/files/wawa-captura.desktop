@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Captura de pantalla
+Comment=Toma una foto de la pantalla y dibuja sobre ella
+Exec=/usr/local/bin/wawa-captura
+Icon=applets-screenshooter
+Terminal=false
+Categories=Utility;

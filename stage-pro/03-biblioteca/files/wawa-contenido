@@ -1,0 +1,63 @@
+#!/bin/bash
+# Agrega contenido offline (.zim) a la Biblioteca WAWA (Kiwix).
+# Solo root (personal de WAWA). Desde la sesión del estudiante:
+#   wawa-contenido listar
+#   su -c 'wawa-contenido descargar mini'     -> Wikipedia en español desde internet
+#   su -c 'wawa-contenido /media/estudiante/USB/wikipedia_es_all_mini.zim'   -> desde una USB
+#
+# Variantes de la Wikipedia en español (tamaños aproximados, crecen con el tiempo):
+#   mini  ~3 GB   todos los artículos, solo la introducción de cada uno
+#   nopic ~15 GB  todos los artículos completos, sin imágenes
+#   maxi  ~38 GB  completa con imágenes (no entra en una microSD de 64 GB junto al sistema)
+
+set -e
+BIB=/srv/wawa/biblioteca
+KIWIX=https://download.kiwix.org/zim/wikipedia/
+
+if [ "${1:-}" = "listar" ] || [ $# -eq 0 ]; then
+  ls -lh "$BIB"/*.zim 2>/dev/null || echo "La biblioteca está vacía."
+  exit 0
+fi
+[ "$(id -u)" -eq 0 ] || { echo "Solo root: su -c 'wawa-contenido ...'"; exit 1; }
+
+if grep -q " / overlay" /proc/mounts; then
+  echo "La protección de la microSD está activa: el contenido se perdería al reiniciar."
+  echo "Primero: su -c 'wawa-proteger off' y reiniciar"
+  exit 1
+fi
+
+if [ "$1" = "descargar" ]; then
+  variante="${2:-mini}"
+  case "$variante" in mini|nopic|maxi) ;; *) echo "Variante: mini, nopic o maxi"; exit 1 ;; esac
+  echo "Buscando la Wikipedia en español más reciente ($variante)..."
+  archivo=$(curl -fsSL "$KIWIX" | grep -o "wikipedia_es_all_${variante}_[0-9-]*\.zim" | sort -u | tail -1)
+  [ -n "$archivo" ] || { echo "No se encontró en $KIWIX (¿hay internet?)"; exit 1; }
+  if [ -s "$BIB/$archivo" ]; then
+    echo "Ya está: $archivo"
+  else
+    bytes=$(curl -fsSIL "$KIWIX$archivo" | tr -d '\r' | awk 'tolower($1)=="content-length:"{n=$2} END{print n+0}')
+    libre=$(( $(df -B1 --output=avail "$BIB" | tail -1) ))
+    if [ "$bytes" -gt 0 ] && [ $(( bytes + 2*1024*1024*1024 )) -gt "$libre" ]; then
+      echo "No hay espacio: $archivo pesa $(( bytes / 1024 / 1024 / 1024 )) GB y quedan $(( libre / 1024 / 1024 / 1024 )) GB libres."
+      exit 1
+    fi
+    echo "Descargando $archivo ($(( bytes / 1024 / 1024 )) MB). Si se corta, vuelve a ejecutar el mismo comando y sigue donde quedó."
+    curl -fL --retry 10 --retry-delay 15 -C - -o "$BIB/$archivo.part" "$KIWIX$archivo"
+    mv "$BIB/$archivo.part" "$BIB/$archivo"
+    chmod 644 "$BIB/$archivo"
+  fi
+  # Deja solo la versión más nueva de esa variante
+  for viejo in "$BIB"/wikipedia_es_all_"${variante}"_*.zim; do
+    [ "$viejo" = "$BIB/$archivo" ] || rm -f "$viejo"
+  done
+else
+  for f in "$@"; do
+    case "$f" in *.zim) ;; *) echo "Omitido (no es .zim): $f"; continue ;; esac
+    echo "Copiando $(basename "$f")..."
+    cp --no-preserve=ownership "$f" "$BIB/"
+    chmod 644 "$BIB/$(basename "$f")"
+  done
+fi
+sync
+systemctl restart wawa-biblioteca.service
+echo "Listo. Abre 'Biblioteca WAWA' desde el menú."

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=EDUCAT IA sin conexión
+Comment=Chat educativo, inglés y Wikipedia sin internet
+Exec=/usr/local/bin/wawa-educat-ia --local
+Icon=wawa-educat-ia
+Terminal=false
+Categories=Education;

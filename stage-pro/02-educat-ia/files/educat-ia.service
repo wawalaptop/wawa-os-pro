@@ -1,0 +1,33 @@
+[Unit]
+Description=EDUCAT IA - asistente educativo offline (llama.cpp)
+After=local-fs.target
+ConditionPathExists=/opt/wawa/ia/modelos/modelo.gguf
+
+[Service]
+Type=simple
+User=educat-ia
+Group=educat-ia
+EnvironmentFile=/etc/wawa/educat-ia.env
+ExecStart=/opt/wawa/ia/bin/llama-server \
+  --model ${IA_MODELO} \
+  --alias "EDUCAT IA" \
+  --host 127.0.0.1 \
+  --port ${IA_PUERTO} \
+  --ctx-size ${IA_CONTEXTO} \
+  --threads ${IA_HILOS} \
+  --parallel 1 \
+  --chat-template-kwargs '{"enable_thinking":false}' \
+  --sleep-idle-seconds ${IA_REPOSO} \
+  --ui-config-file /etc/wawa/educat-ia-ui.json
+# Prioridad algo menor para que el escritorio siga fluido mientras la IA responde
+Nice=5
+Restart=on-failure
+RestartSec=10
+
+# Endurecimiento básico
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+# Sin sección [Install] a propósito: lo enciende wawa-educat-ia cuando se necesita.

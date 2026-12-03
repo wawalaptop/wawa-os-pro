@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Grabador de pantalla
+Comment=Graba la pantalla, tu voz o la cámara
+Exec=/opt/botspot-screen-recorder/screen-recorder.sh
+Icon=wawa-grabador
+Terminal=false
+Categories=Utility;AudioVideo;

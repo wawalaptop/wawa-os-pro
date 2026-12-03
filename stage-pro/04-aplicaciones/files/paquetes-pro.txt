@@ -1,0 +1,90 @@
+# Programas de WAWA OS Pro (16 años en adelante, uso general).
+# Se instalan uno por uno: si alguno no existe en esta versión de Debian/Raspberry Pi OS,
+# la construcción NO se detiene; queda anotado en /etc/wawa/paquetes-faltantes.txt.
+#
+# Formato: un paquete por línea. Las líneas con # se ignoran.
+#   a|b      -> intenta "a"; si no existe, instala "b"
+#   !paquete -> se instala sin paquetes recomendados (más liviano)
+# Los programas grandes están en paquetes-pesados.txt.
+
+# --- Oficina ---
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+libreoffice-draw
+libreoffice-l10n-es
+libreoffice-help-es
+libreoffice-gtk3
+hunspell-es
+okular
+xournalpp
+thunderbird
+thunderbird-l10n-es-es
+
+# --- Internet ---
+chromium
+chromium-l10n
+firefox|firefox-esr
+firefox-l10n-es-mx|firefox-esr-l10n-es-mx
+
+# --- Diseño ---
+gimp
+inkscape
+krita
+
+# --- Video y audio ---
+vlc
+audacity
+musescore|musescore3
+mpv
+ffmpeg
+
+# --- Ciencia ---
+!kalzium
+!kalgebra
+labplot
+stellarium
+
+# --- Ingeniería (CAD 2D/3D e impresión 3D) ---
+openscad
+librecad
+prusa-slicer
+
+# --- Electrónica ---
+fritzing
+fritzing-parts
+arduino
+
+# --- Programación ---
+code
+thonny
+python3-pip
+python3-venv
+jupyter-notebook|python3-notebook
+git
+git-gui
+wireshark
+
+# --- Herramientas ---
+android-tools-adb
+keepassxc
+file-roller
+gnome-system-monitor
+htop
+gnome-disk-utility
+grim
+slurp
+swappy
+wf-recorder
+yad
+wlr-randr
+v4l-utils
+pulseaudio-utils
+meson
+ninja-build
+xdg-user-dirs
+
+# --- Solo personal WAWA (piden la contraseña de root) ---
+gparted
+timeshift
+bleachbit

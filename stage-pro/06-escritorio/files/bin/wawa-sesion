@@ -1,0 +1,6 @@
+#!/bin/sh
+# WAWA OS Pro: se ejecuta al iniciar sesión. La primera vez aplica el tema y el fondo
+# por defecto; después respeta lo que el usuario eligió en "WAWA Apariencia".
+mkdir -p "$HOME/.config/wawa"
+command -v xdg-user-dirs-update >/dev/null && xdg-user-dirs-update
+exec python3 /opt/wawa/app/wawa_apariencia.py --inicio

@@ -1,0 +1,7 @@
+python3-gi
+gir1.2-gtk-3.0
+librsvg2-common
+fonts-urw-base35
+fonts-liberation
+git
+python3-gi-cairo

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=WAWA OS Pro
+Description=Pantalla de arranque y apagado de WAWA OS Pro
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/wawa-pro
+ScriptFile=/usr/share/plymouth/themes/wawa-pro/wawa-pro.script

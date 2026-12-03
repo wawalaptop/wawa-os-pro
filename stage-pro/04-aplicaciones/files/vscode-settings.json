@@ -1,0 +1,7 @@
+{
+  "telemetry.telemetryLevel": "off",
+  "update.mode": "none",
+  "workbench.startupEditor": "none",
+  "editor.fontSize": 16,
+  "window.zoomLevel": 0
+}

@@ -1,0 +1,16 @@
+[Unit]
+Description=Biblioteca WAWA offline (kiwix-serve)
+After=local-fs.target
+# Solo arranca si hay al menos un archivo .zim
+ConditionPathExistsGlob=/srv/wawa/biblioteca/*.zim
+
+[Service]
+Type=simple
+DynamicUser=yes
+ExecStart=/bin/sh -c 'exec /usr/bin/kiwix-serve --address=127.0.0.1 --port=8090 /srv/wawa/biblioteca/*.zim'
+Nice=5
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

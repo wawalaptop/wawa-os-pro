@@ -1,0 +1,46 @@
+#!/bin/bash
+# Diagnóstico rápido de la laptop WAWA: energía, temperatura, memoria y servicios.
+# Pensado para soporte en campo (tambos, comunidades) sin internet.
+
+set -u
+v() { command -v vcgencmd >/dev/null && vcgencmd "$@" 2>/dev/null; }
+
+echo "=== WAWA OS ==="
+[ -f /etc/wawa/version ] && sed 's/^/  /' /etc/wawa/version
+echo
+
+echo "=== Energía y temperatura ==="
+echo "  Temperatura CPU : $(v measure_temp | cut -d= -f2)"
+hz=$(v measure_clock arm | cut -d= -f2)
+[ -n "${hz:-}" ] && echo "  Frecuencia CPU  : $(( hz / 1000000 )) MHz"
+t=$(v get_throttled | cut -d= -f2)
+if [ -n "${t:-}" ]; then
+  n=$((t))
+  echo "  get_throttled   : ${t}"
+  (( n & 0x1 ))     && echo "  [!] BAJO VOLTAJE AHORA: revisar panel solar / batería / cable"
+  (( n & 0x10000 )) && echo "  [!] Hubo bajo voltaje desde el último arranque"
+  (( n & 0x4 ))     && echo "  [!] CPU limitada ahora (energía o temperatura)"
+  (( n & 0x8 ))     && echo "  [!] Límite por temperatura alcanzado"
+  (( n == 0 ))      && echo "  OK: sin problemas de energía ni temperatura"
+fi
+echo
+
+echo "=== Memoria y almacenamiento ==="
+free -h | sed 's/^/  /'
+df -h / | sed 's/^/  /'
+echo
+
+echo "=== Servicios ==="
+printf "  %-16s %s\n" "educat-ia" "$(systemctl is-active educat-ia 2>/dev/null || true) (local, se enciende al abrirla)"
+printf "  %-16s %s\n" "wawa-biblioteca" "$(systemctl is-active wawa-biblioteca 2>/dev/null || true)"
+modo=$(grep -E '^IA_MODO=' /etc/wawa/educat-ia.env 2>/dev/null | cut -d= -f2)
+printf "  %-16s %s\n" "Modo EDUCAT IA" "${modo:-auto}"
+[ -s /etc/wawa/paquetes-faltantes.txt ] && echo "  Paquetes no instalados: $(tr '\n' ' ' < /etc/wawa/paquetes-faltantes.txt)"
+echo
+
+echo "=== Protección de la microSD ==="
+if grep -q " / overlay" /proc/mounts; then
+  echo "  Activa (los cambios se borran al reiniciar)"
+else
+  echo "  Desactivada"
+fi

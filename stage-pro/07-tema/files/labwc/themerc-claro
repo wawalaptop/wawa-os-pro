@@ -1,0 +1,34 @@
+# WAWA OS Pro (claro) para labwc: barras blancas, borde fino magenta
+border.width: 1
+window.active.border.color: #E7287B
+window.inactive.border.color: #DCD5CB
+
+window.titlebar.padding.width: 8
+window.titlebar.padding.height: 4
+
+window.active.title.bg.color: #FFFFFF
+window.inactive.title.bg.color: #F4F1EC
+window.active.label.text.color: #2E2A27
+window.inactive.label.text.color: #A39A90
+window.label.text.justify: center
+
+window.button.width: 28
+window.button.height: 26
+window.button.spacing: 4
+window.active.button.unpressed.image.color: #2E2A27
+window.inactive.button.unpressed.image.color: #A39A90
+
+menu.border.width: 1
+menu.border.color: #E4DDD2
+menu.items.bg.color: #FFFFFF
+menu.items.text.color: #2E2A27
+menu.items.active.bg.color: #FDE3EE
+menu.items.active.text.color: #CE1073
+menu.separator.color: #E4DDD2
+menu.title.bg.color: #FFFFFF
+menu.title.text.color: #CE1073
+
+osd.bg.color: #FFFFFF
+osd.border.color: #E7287B
+osd.border.width: 1
+osd.label.text.color: #2E2A27

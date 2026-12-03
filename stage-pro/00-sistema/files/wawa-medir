@@ -1,0 +1,67 @@
+#!/bin/bash
+# wawa-medir: mide el rendimiento de esta WAWA para comparar equipos (4 GB vs 8 GB, etc.).
+#   wawa-medir          -> arranque, memoria, almacenamiento, energía
+#   wawa-medir --ia     -> además, velocidad de EDUCAT IA local (palabras por segundo)
+# Guarda una copia del informe en ~/Mis trabajos/medicion-FECHA.txt
+
+set -u
+informe="$HOME/Mis trabajos/medicion-$(date +%Y%m%d-%H%M).txt"
+mkdir -p "$HOME/Mis trabajos"
+
+{
+echo "=== WAWA OS · medición $(date '+%Y-%m-%d %H:%M') ==="
+[ -f /etc/wawa/version ] && cat /etc/wawa/version
+echo "Modelo: $(tr -d '\0' < /proc/device-tree/model 2>/dev/null)"
+echo "RAM total: $(free -m | awk '/^Mem:/{print $2}') MB"
+echo
+
+echo "--- Arranque ---"
+systemd-analyze 2>/dev/null | head -1
+echo
+
+echo "--- Memoria ahora ---"
+free -m
+echo "Procesos que más memoria usan:"
+ps -eo rss,comm --sort=-rss | head -8 | awk 'NR==1{print "  MB   PROGRAMA"; next}{printf "  %-4d %s\n", $1/1024, $2}'
+echo
+
+echo "--- Almacenamiento ---"
+df -h / | tail -1
+tmp="$(mktemp "$HOME/.wawa-medir.XXXX")"
+escritura=$(dd if=/dev/zero of="$tmp" bs=1M count=200 conv=fdatasync 2>&1 | awk -F, '/copied|copiados/{print $NF}')
+echo "Escritura (200 MB): ${escritura:-no medido}"
+sync; echo 3 2>/dev/null > /proc/sys/vm/drop_caches || true
+lectura=$(dd if="$tmp" of=/dev/null bs=1M 2>&1 | awk -F, '/copied|copiados/{print $NF}')
+echo "Lectura (200 MB):   ${lectura:-no medido} (puede salir alta si el sistema la tenía en memoria)"
+rm -f "$tmp"
+echo
+
+echo "--- Energía y temperatura ---"
+if command -v vcgencmd >/dev/null; then
+  vcgencmd measure_temp
+  vcgencmd get_throttled
+fi
+echo
+
+if [ "${1:-}" = "--ia" ]; then
+  echo "--- EDUCAT IA local ---"
+  . /etc/wawa/educat-ia.env 2>/dev/null
+  url="http://127.0.0.1:${IA_PUERTO:-8080}"
+  if ! curl -sf "$url/health" >/dev/null; then
+    systemctl start --no-ask-password educat-ia.service 2>/dev/null
+    for _ in $(seq 1 120); do curl -sf "$url/health" >/dev/null && break; sleep 1; done
+  fi
+  t0=$(date +%s)
+  resp=$(curl -sf "$url/completion" -H 'Content-Type: application/json' \
+    -d '{"prompt":"Explica en tres frases qué es la fotosíntesis.","n_predict":96}')
+  t1=$(date +%s)
+  if [ -n "$resp" ]; then
+    echo "$resp" | python3 -c 'import json,sys; t=json.load(sys.stdin).get("timings",{}); print("Lectura de la pregunta: %.1f tokens/s" % t.get("prompt_per_second",0)); print("Respuesta: %.1f tokens/s (~%.1f palabras/s)" % (t.get("predicted_per_second",0), t.get("predicted_per_second",0)*0.75))'
+    echo "Tiempo total: $((t1 - t0)) s (incluye cargar el modelo si estaba dormido)"
+  else
+    echo "No se pudo medir (¿modelo local instalado?)"
+  fi
+fi
+} | tee "$informe"
+echo
+echo "Informe guardado en: $informe"

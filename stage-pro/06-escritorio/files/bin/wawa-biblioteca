@@ -1,0 +1,16 @@
+#!/bin/sh
+# Abre la Biblioteca WAWA (Kiwix). Si aún no tiene libros, lo avisa.
+URL="http://127.0.0.1:8090"
+if curl -sf "$URL" >/dev/null 2>&1; then
+  for nav in chromium chromium-browser; do
+    command -v "$nav" >/dev/null && exec "$nav" --app="$URL" --no-first-run --password-store=basic
+  done
+  exec xdg-open "$URL"
+fi
+exec python3 - <<'PY'
+import sys; sys.path.insert(0, "/opt/wawa/app")
+import wawa_comun as wc
+wc.aplicar_css()
+wc.aviso(None, "La biblioteca todavía está vacía",
+         "Pide al equipo WAWA que cargue libros y Wikipedia en este equipo.")
+PY
