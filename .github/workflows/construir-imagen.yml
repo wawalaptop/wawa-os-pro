@@ -1,0 +1,52 @@
+name: Construir imagen WAWA OS Pro
+
+on:
+  workflow_dispatch:        # botón "Run workflow" en GitHub
+  push:
+    tags: ["v*"]            # o al crear una etiqueta, p. ej. v0.0.1
+
+jobs:
+  construir:
+    # Runner ARM64 nativo: sin emulación, mucho más rápido.
+    # Gratis en repos públicos; en repos privados tiene costo.
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Liberar espacio en disco
+        run: |
+          # La versión Pro trae muchos programas: se libera todo lo que el runner no necesita.
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache \
+            /usr/local/share/boost /usr/share/swift /usr/local/.ghcup /usr/local/share/powershell \
+            /usr/local/lib/node_modules /opt/az /opt/microsoft /opt/google || true
+          sudo docker image prune -af >/dev/null 2>&1 || true
+          sudo swapoff -a && sudo rm -f /mnt/swapfile /swapfile || true
+          df -h / /mnt || df -h /
+
+      - name: Contraseñas desde secretos del repositorio
+        env:
+          ROOT_PASS: ${{ secrets.ROOT_PASS }}
+          ESTUDIANTE_PASS: ${{ secrets.ESTUDIANTE_PASS }}
+        run: |
+          [ -n "$ROOT_PASS" ] || { echo "Falta el secreto ROOT_PASS (Settings > Secrets and variables > Actions)"; exit 1; }
+          printf 'export WAWA_ROOT_PASS=%q\n' "$ROOT_PASS" >> config
+          [ -z "$ESTUDIANTE_PASS" ] || printf 'FIRST_USER_PASS=%q\n' "$ESTUDIANTE_PASS" >> config
+
+      - name: Construir
+        run: bash ./construir.sh
+
+      - name: Espacio en disco al terminar
+        if: always()
+        run: df -h /
+
+      - name: Publicar imagen
+        uses: actions/upload-artifact@v4
+        with:
+          name: wawa-os-pro
+          path: |
+            salida/*.img.xz
+            salida/*.info
+            salida/*.log
+          retention-days: 14
+          compression-level: 0
