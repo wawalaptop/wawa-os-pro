@@ -18,3 +18,4 @@ dpkg-divert --list /usr/bin/wf-panel-pi 2>/dev/null
 echo "-- paneles rápidos"; for n in menu control; do p=$(cat "${XDG_RUNTIME_DIR:-/tmp}/wawa-$n.pid" 2>/dev/null); printf '%s: %s\n' "$n" "${p:-no cargado}"; done
 echo "-- energía"; t=$(cat /sys/devices/platform/soc/soc:firmware/get_throttled 2>/dev/null || vcgencmd get_throttled 2>/dev/null); echo "throttled=$t (0 = todo bien)"
 command -v vcgencmd >/dev/null && { vcgencmd measure_volts core; vcgencmd measure_clock arm; vcgencmd measure_temp; } 2>/dev/null
+echo "-- sonido"; pactl get-default-sink 2>&1; pactl list short sinks 2>&1; pactl list short cards 2>&1 | cut -f2; wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>&1

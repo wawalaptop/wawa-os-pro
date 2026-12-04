@@ -18,6 +18,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wawa_pro_ui as ui  # noqa: E402
+import wawa_audio as au  # noqa: E402
 from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
 APP = os.path.dirname(os.path.abspath(__file__))
@@ -219,6 +220,13 @@ class Centro:
         t = ui.clases(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12), "tarjeta")
         self.fila_brillo, self.brillo = self._deslizador("display-brightness", t)
         self.fila_vol, self.vol = self._deslizador("audio-volume-high", t)
+        mas = ui.boton("›", "plano")
+        mas.set_tooltip_text("Elegir por dónde sale el sonido")
+        mas.connect("clicked", lambda *_: self._ver_sonido())
+        self.fila_vol.pack_end(mas, False, False, 0)
+        self.vol_salida = ui.etiqueta("", "suave", "chico", wrap=False)
+        self.vol_salida.set_ellipsize(3)
+        t.pack_start(self.vol_salida, False, False, 0)
         self.brillo.connect("value-changed", self._cambiar_brillo)
         self.vol.connect("value-changed", self._cambiar_vol)
         caja.pack_start(t, False, False, 0)
@@ -349,6 +357,7 @@ class Centro:
         cab.pack_start(self.det_titulo, True, True, 0)
         caja.pack_start(cab, False, False, 0)
         fila = ui.clases(Gtk.Box(spacing=10), "tarjeta")
+        self.det_fila = fila
         self.det_estado = ui.etiqueta("", "suave")
         fila.pack_start(self.det_estado, True, True, 0)
         self.det_sw = Gtk.Switch(valign=Gtk.Align.CENTER)
@@ -392,6 +401,7 @@ class Centro:
         self._ignorar = False
         self.det_titulo.set_text(titulo)
         self.det_estado.set_text(estado)
+        self.det_sw.set_visible(tipo in ("wifi", "bt"))
         for h in self.det_lista.get_children() + self.det_extra.get_children():
             h.destroy()
         self.pila.set_visible_child_name("detalle")
@@ -411,6 +421,7 @@ class Centro:
         ui.en_segundo_plano(bt_estado, self._pintar_bt)
         ui.en_segundo_plano(lambda: (sonido(), brillo(), bateria()), self._pintar_resto)
         ui.en_segundo_plano(notificaciones, self._pintar_notis)
+        ui.en_segundo_plano(au.salidas, self._pintar_salida)
         self._volt = voltaje()
         ahora = datetime.datetime.now()
         self.fecha.set_text(f"{DIAS[ahora.weekday()]} {ahora.day} {MESES[ahora.month - 1]} · {ahora:%H:%M}")
@@ -426,6 +437,56 @@ class Centro:
         _, natural = self.pila.get_preferred_height()
         self.desl.set_min_content_height(min(natural, self._alto_max))
         return False
+
+    def _pintar_salida(self, r):
+        activa = next((x for x in r if x["activa"]), None) if isinstance(r, list) else None
+        self.vol_salida.set_text(f"Sale por: {activa['nombre']}" if activa else "Elige por dónde sale el sonido  ›")
+
+    # -------- sonido: elegir salida y micrófono
+    def _ver_sonido(self):
+        self._det_abrir("Sonido", "Elige por dónde sale el sonido", "sonido")
+        self.det_lista.pack_start(ui.etiqueta("Cargando…", "suave"), False, False, 0)
+        probar = ui.boton("Probar sonido", "primario")
+        probar.connect("clicked", lambda *_: au.probar_sonido())
+        self.det_extra.pack_start(probar, True, True, 0)
+        self.det_lista.show_all()
+        self.det_extra.show_all()
+        ui.en_segundo_plano(lambda: (au.salidas(), au.entradas()), self._pintar_sonido)
+
+    def _pintar_sonido(self, r):
+        if self.det_tipo != "sonido":
+            return
+        sal, ent = r if isinstance(r, tuple) else ([], [])
+        for h in self.det_lista.get_children():
+            h.destroy()
+        self.det_lista.pack_start(ui.etiqueta("SALIDA", "seccion"), False, False, 2)
+        if not sal:
+            self.det_lista.pack_start(ui.etiqueta("No se encontró ninguna salida de sonido.", "suave"), False, False, 0)
+        for it in sal:
+            self._fila(it["nombre"], "✓ En uso" if it["activa"] else "Usar", lambda _b, x=it: self._elegir_salida(x))
+        self.det_lista.pack_start(ui.etiqueta("MICRÓFONO", "seccion"), False, False, 8)
+        if not ent:
+            self.det_lista.pack_start(ui.etiqueta("No hay micrófono conectado.", "suave"), False, False, 0)
+        for it in ent:
+            self._fila(it["nombre"], "✓ En uso" if it["activa"] else "Usar", lambda _b, x=it: self._elegir_entrada(x))
+        self.det_lista.show_all()
+        GLib.idle_add(self._ajustar_alto)
+
+    def _elegir_salida(self, item):
+        self.det_estado.set_text(f"Cambiando a {item['nombre']}…")
+
+        def fin(ok):
+            self.det_estado.set_text(f"El sonido sale por {item['nombre']}" if ok is True
+                                     else "No se pudo usar esa salida")
+            if ok is True:
+                au.probar_sonido()
+            avisar_barra(8)
+            self._ver_sonido()
+            ui.en_segundo_plano(au.salidas, self._pintar_salida)
+        ui.en_segundo_plano(lambda: au.elegir_salida(item), fin)
+
+    def _elegir_entrada(self, item):
+        ui.en_segundo_plano(lambda: au.elegir_entrada(item), lambda _r: self._ver_sonido())
 
     def _pintar_notis(self, r):
         for h in self.notis.get_children():
@@ -643,12 +704,23 @@ class Centro:
     # -------- mostrar / ocultar
     def mostrar(self):
         if self.win.get_visible():
-            self.win.present()
-            return
+            if os.path.exists(os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "wawa-control.pagina")):
+                self.win.hide()       # se vuelve a abrir en la página pedida
+            else:
+                self.win.present()
+                return
         self.pila.set_visible_child_name("principal")
         # los avisos flotantes se guardan: quedan en la lista de notificaciones del panel
         ui.lanzar("makoctl", "dismiss", "--all")
         self.cargar()
+        pedido = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "wawa-control.pagina")
+        try:
+            pagina = open(pedido).read().strip()
+            os.remove(pedido)
+        except OSError:
+            pagina = ""
+        if pagina == "sonido":
+            self._ver_sonido()
         self._ajustar_alto()
         self.win.show()
         self.win.present()

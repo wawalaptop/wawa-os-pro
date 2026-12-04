@@ -1,8 +1,15 @@
 #!/bin/sh
-# Abre el panel al instante: si ya está cargado (residente) solo le avisa; si no, lo carga.
-P="${XDG_RUNTIME_DIR:-/tmp}/wawa-control.pid"
+# Abre el Centro de control al instante: si ya está cargado (residente) solo le avisa; si no, lo carga.
+#   wawa-control           abre o cierra
+#   wawa-control sonido    abre en la página de Sonido (elegir salida y micrófono)
+RUN="${XDG_RUNTIME_DIR:-/tmp}"
+P="$RUN/wawa-control.pid"
+senal=-USR1
+if [ -n "${1:-}" ]; then
+  echo "$1" > "$RUN/wawa-control.pagina"; senal=-USR2; shift
+fi
 p=$(cat "$P" 2>/dev/null)
-if [ -n "$p" ] && grep -qs wawa_control "/proc/$p/cmdline" && kill -USR1 "$p" 2>/dev/null; then
+if [ -n "$p" ] && grep -qs wawa_control "/proc/$p/cmdline" && kill $senal "$p" 2>/dev/null; then
   exit 0
 fi
 exec python3 /opt/wawa/app/wawa_control.py --residente --mostrar "$@"

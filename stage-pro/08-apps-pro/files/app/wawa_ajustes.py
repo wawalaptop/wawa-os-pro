@@ -257,6 +257,8 @@ class Ajustes:
         caja.pack_start(b, False, False, 0)
 
     def p_sonido(self, caja):
+        import wawa_audio as au
+        self._au = au
         t = ui.clases(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10), "tarjeta")
         t.pack_start(ui.etiqueta("Volumen", "negrita"), False, False, 0)
         _, out = ui.correr("wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@")
@@ -265,15 +267,71 @@ class Ajustes:
         except (IndexError, ValueError):
             vol = 50
         esc = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1)
+        esc.set_draw_value(False)
         esc.set_value(vol)
-        esc.connect("value-changed", lambda e: ui.correr("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@",
-                                                         f"{e.get_value() / 100:.2f}"))
+        esc.connect("value-changed", lambda e: (ui.correr("wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0"),
+                                                ui.correr("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@",
+                                                          f"{e.get_value() / 100:.2f}"),
+                                                ui.lanzar("pkill", "-RTMIN+8", "-x", "waybar")))
         t.pack_start(esc, False, False, 0)
         caja.pack_start(t, False, False, 0)
-        b = ui.boton("Elegir parlante o audífonos", "secundario")
-        b.set_halign(Gtk.Align.START)
-        b.connect("clicked", lambda *_: ui.lanzar("pavucontrol") or ui.lanzar("rc_gui"))
-        caja.pack_start(b, False, False, 0)
+
+        t = ui.clases(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8), "tarjeta")
+        cab = Gtk.Box()
+        cab.pack_start(ui.etiqueta("Salida de sonido", "negrita"), True, True, 0)
+        probar = ui.boton("Probar sonido", "secundario", icono="audio-volume-high-symbolic")
+        probar.connect("clicked", lambda *_: au.probar_sonido())
+        cab.pack_end(probar, False, False, 0)
+        t.pack_start(cab, False, False, 0)
+        t.pack_start(ui.etiqueta("Elige por dónde sale el sonido: HDMI (monitor o TV), el jack de 3,5 mm, "
+                                 "una tarjeta USB o audífonos Bluetooth.", "suave", max_chars=70), False, False, 0)
+        self.caja_salidas = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        t.pack_start(self.caja_salidas, False, False, 0)
+        caja.pack_start(t, False, False, 0)
+
+        t = ui.clases(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8), "tarjeta")
+        t.pack_start(ui.etiqueta("Micrófono", "negrita"), False, False, 0)
+        self.caja_entradas = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        t.pack_start(self.caja_entradas, False, False, 0)
+        caja.pack_start(t, False, False, 0)
+        self._cargar_audio()
+
+    def _cargar_audio(self):
+        au = self._au
+        ui.en_segundo_plano(lambda: (au.salidas(), au.entradas()), self._pintar_audio)
+
+    def _pintar_audio(self, r):
+        if isinstance(r, Exception):
+            r = ([], [])
+        sal, ent = r
+        for caja, lista, elegir, vacio in ((self.caja_salidas, sal, self._elegir_salida, "No se encontró ninguna salida de sonido."),
+                                           (self.caja_entradas, ent, self._elegir_entrada, "No hay micrófono conectado.")):
+            for h in caja.get_children():
+                h.destroy()
+            if not lista:
+                caja.pack_start(ui.etiqueta(vacio, "suave"), False, False, 0)
+            for item in lista:
+                b = ui.clases(Gtk.Button(), "fila-lat", "activo" if item["activa"] else "")
+                f = Gtk.Box(spacing=12)
+                img = Gtk.Image.new_from_icon_name(item["icono"] + "-symbolic", Gtk.IconSize.LARGE_TOOLBAR)
+                f.pack_start(img, False, False, 0)
+                f.pack_start(ui.etiqueta(item["nombre"], wrap=False), True, True, 0)
+                f.pack_end(ui.etiqueta("En uso" if item["activa"] else "Usar", "chico" if item["activa"] else "suave"),
+                           False, False, 0)
+                b.add(f)
+                b.connect("clicked", lambda _b, it=item, el=elegir: el(it))
+                caja.pack_start(b, False, False, 0)
+            caja.show_all()
+
+    def _elegir_salida(self, item):
+        au = self._au
+        ui.en_segundo_plano(lambda: au.elegir_salida(item),
+                            lambda ok: (self._cargar_audio(), au.probar_sonido() if ok is True else None,
+                                        ui.lanzar("pkill", "-RTMIN+8", "-x", "waybar")))
+
+    def _elegir_entrada(self, item):
+        au = self._au
+        ui.en_segundo_plano(lambda: au.elegir_entrada(item), lambda _r: self._cargar_audio())
 
     def p_red(self, caja):
         caja.pack_start(ui.etiqueta("Wi-Fi y Bluetooth están en el Centro de control, en la barra.", "suave"),
@@ -382,7 +440,8 @@ class Ajustes:
 
 def main():
     ui.aplicar_css()
-    Ajustes("Fondo de escritorio" if "--fondo" in sys.argv else "General").mostrar()
+    pagina = "Fondo de escritorio" if "--fondo" in sys.argv else ("Sonido" if "--sonido" in sys.argv else "General")
+    Ajustes(pagina).mostrar()
     Gtk.main()
 
 

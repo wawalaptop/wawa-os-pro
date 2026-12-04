@@ -1,0 +1,8 @@
+#!/bin/sh
+# Abre el calendario al instante (clic en la fecha y hora de la Barra WAWA).
+P="${XDG_RUNTIME_DIR:-/tmp}/wawa-calendario.pid"
+p=$(cat "$P" 2>/dev/null)
+if [ -n "$p" ] && grep -qs wawa_calendario "/proc/$p/cmdline" && kill -USR1 "$p" 2>/dev/null; then
+  exit 0
+fi
+exec python3 /opt/wawa/app/wawa_calendario.py --residente --mostrar "$@"

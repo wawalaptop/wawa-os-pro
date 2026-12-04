@@ -4,6 +4,13 @@ Sistema operativo de **WAWA Laptop** y **WAWA Box** para jóvenes de **16 años 
 
 Es la hermana mayor de [WAWA OS](https://github.com/wawalaptop/wawa-os), la versión de 9 a 15 años. Comparten la base (Raspberry Pi OS **Trixie** de 64 bits, construida con **pi-gen**), EDUCAT IA y la Biblioteca. Lo que cambia es el escritorio, que es más sobrio, y los programas, que son profesionales. No trae juegos infantiles, ni Wawabot, ni la ventana de inicio.
 
+## v0.0.2c: salida de sonido y calendario
+
+- **Sonido**: en *Ajustes › Sonido* y en el Centro de control (flecha › junto al volumen, o clic derecho en el volumen de la barra) se elige por dónde sale el sonido: **HDMI 1, HDMI 2, jack de 3,5 mm, tarjetas USB (UAC) o Bluetooth**, y qué micrófono usar. Si la salida está apagada, se enciende sola; lo que ya suena se pasa a la nueva salida. Botón **Probar sonido**.
+- **Calendario**: al tocar la fecha y hora de la barra se abre un calendario en español (semana desde el lunes, hoy en magenta, flechas de mes y "Hoy").
+
+Parche: `curl -fsSL https://raw.githubusercontent.com/wawalaptop/wawa-os-pro/main/parches/v0.0.2c.sh | sudo bash` y reiniciar. Incluye todo lo de la 0.0.2b.
+
 ## v0.0.2b: Barra WAWA y paneles que abren al instante
 
 | Qué | Detalle |
@@ -140,7 +147,7 @@ stage-pro/
   07-tema                   Tela magenta, temas oscuro y claro, barra abajo con la W y sudo con root
   08-apps-pro               Menú WAWA, Centro de control, Software WAWA, Ajustes, Bienvenida, apagado y Barra WAWA
                             (files/barra: Waybar, respaldo y avisos; files/instalar.sh lo usan la imagen y el parche)
-parches/v0.0.2b.sh          actualiza un equipo con la 0.0.1 o la 0.0.2 sin regrabar (v0.0.2.sh: la anterior)
+parches/v0.0.2c.sh          actualiza un equipo con la 0.0.1, 0.0.2 o 0.0.2b sin regrabar (los anteriores quedan de referencia)
 ```
 
 ## Lo que viene

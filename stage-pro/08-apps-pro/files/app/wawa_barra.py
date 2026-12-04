@@ -191,13 +191,14 @@ def config(Gtk, Gdk):
         "image#wifi": estado("wifi", 5, 9, on_click=control),
         "image#vol": estado("vol", 15, 8, on_click=control,
                             on_click_middle="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle; pkill -RTMIN+8 -x waybar",
-                            on_click_right="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle; pkill -RTMIN+8 -x waybar",
+                            on_click_right="/usr/local/bin/wawa-control sonido",
                             on_scroll_up="wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+; pkill -RTMIN+8 -x waybar",
                             on_scroll_down="wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-; pkill -RTMIN+8 -x waybar"),
         "image#bat": estado("bat", 30, 10, on_click=control),
         "custom/bat": {"exec": f"{ESTADO} bat-texto", "interval": 30, "signal": 10, "on-click": control,
                        "tooltip": False},
-        "custom/reloj": {"exec": f"{ESTADO} reloj", "return-type": "json", "interval": 10},
+        "custom/reloj": {"exec": f"{ESTADO} reloj", "return-type": "json", "interval": 10,
+                         "on-click": "/usr/local/bin/wawa-calendario"},
         "image#campana": estado("campana", 4, 12, on_click=control),
     })
     # Waybar usa guiones (on-click), en Python escribimos on_click
@@ -239,7 +240,8 @@ tooltip label {{ color: {c['texto']}; padding: 4px 6px; }}
 #estado #image {{ margin: 0; padding: 0 4px; border-radius: 0; background-color: transparent; }}
 #estado #image.empty {{ padding: 0; }}
 #custom-bat {{ font-weight: bold; padding: 0 4px 0 0; font-size: 12.5px; }}
-#custom-reloj {{ padding: 0 10px; color: {c['texto']}; font-size: 12px; }}
+#custom-reloj {{ padding: 0 10px; margin: 4px 0; border-radius: 10px; color: {c['texto']}; font-size: 12px; }}
+#custom-reloj:hover {{ background-color: {c['hover']}; }}
 #image.campana {{ margin-right: 6px; }}
 """
 

@@ -6,10 +6,12 @@
 #     actualizaciones; Raspberry Pi Connect fuera de la barra.
 #   - Menú WAWA y Centro de control siempre cargados: abren al instante.
 #   - Menú ordenado (sin repetidos ni entradas del personal) y nombres en español.
+#   - 0.0.2c: elegir la salida de sonido (HDMI 1/2, jack, USB/UAC, Bluetooth) y el micrófono,
+#     en Ajustes › Sonido y en el Centro de control; calendario al tocar la fecha y hora.
 #
 # Lo usan las dos vías, con los mismos archivos:
 #   - la construcción de la imagen (stage-pro/08-apps-pro/01-run.sh, dentro del chroot)
-#   - el parche sobre un equipo ya grabado (parches/v0.0.2b.sh)
+#   - el parche sobre un equipo ya grabado (parches/v0.0.2c.sh)
 #
 # Uso: instalar.sh CARPETA_STAGE_PRO USUARIO [build|parche]
 set -uo pipefail
@@ -17,7 +19,7 @@ SRC="${1:?Falta la carpeta de stage-pro}"; EST="${2:-estudiante}"; MODO="${3:-pa
 F8="$SRC/08-apps-pro/files"; F7="$SRC/07-tema/files"; F6="$SRC/06-escritorio/files"
 FB="$F8/barra"
 APP=/opt/wawa/app
-VERSION=0.0.2b
+VERSION=0.0.2c
 paso() { printf '\n\033[1;35m==> %s\033[0m\n' "$*"; }
 aviso() { echo "AVISO: $*"; }
 
