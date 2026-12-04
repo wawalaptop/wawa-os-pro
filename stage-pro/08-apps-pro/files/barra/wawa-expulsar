@@ -1,0 +1,26 @@
+#!/bin/bash
+# Expulsa con seguridad las memorias USB conectadas (clic en el ícono de la Barra WAWA).
+avisar() {
+  command -v notify-send >/dev/null && notify-send -a "WAWA OS Pro" -i drive-removable-media "$1" "$2"
+}
+padres=(); n=0; fallo=0
+sync
+while read -r dev hot mnt; do
+  [ "$hot" = 1 ] && [ -n "$mnt" ] || continue
+  case "$mnt" in /media/*|/run/media/*) ;; *) continue ;; esac
+  if udisksctl unmount -b "$dev" --no-user-interaction >/dev/null 2>&1; then
+    n=$((n + 1)); padres+=("$(lsblk -nrpo PKNAME "$dev" | head -1)")
+  else
+    fallo=1
+  fi
+done < <(lsblk -nrpo NAME,HOTPLUG,MOUNTPOINT)
+for p in $(printf '%s\n' "${padres[@]}" | sort -u); do
+  [ -n "$p" ] && udisksctl power-off -b "$p" --no-user-interaction >/dev/null 2>&1
+done
+if [ $fallo = 1 ]; then
+  avisar "No se pudo expulsar" "Cierra los archivos y carpetas abiertos de la memoria y vuelve a intentarlo."
+elif [ $n -gt 0 ]; then
+  avisar "Ya puedes retirar la memoria" "La memoria USB se expulsó con seguridad."
+fi
+pkill -RTMIN+11 -x waybar 2>/dev/null
+exit 0

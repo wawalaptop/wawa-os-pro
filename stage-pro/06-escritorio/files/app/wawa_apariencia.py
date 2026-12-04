@@ -85,7 +85,7 @@ def poner_ini(ruta, valores):
 
 
 # ------------------------------------------------------------------ aplicar
-def aplicar_tema(tema, reiniciar_barra=True):
+def aplicar_tema(tema, reiniciar_barra=True, reabrir=""):
     nombre = TEMAS[tema]
     oscuro = tema == "oscuro"
     if shutil.which("gsettings"):
@@ -132,10 +132,17 @@ def aplicar_tema(tema, reiniciar_barra=True):
         correr(sys.executable, os.path.join(APP, "poner_tema_labwc.py"), nombre, rc)
     if shutil.which("labwc"):
         correr("labwc", "--reconfigure")
-    # la barra toma el tema nuevo al reiniciarse (lwrespawn la vuelve a abrir sola)
-    if reiniciar_barra and correr("pgrep", "-x", "lwrespawn"):
-        correr("pkill", "-x", "wf-panel-pi")
     guardar_estado(tema=tema, v=VERSION_TEMA)
+    if reiniciar_barra:
+        if os.path.exists("/usr/local/bin/wawa-barra"):
+            # Barra WAWA: se recarga sin cerrarse; la clásica se reinicia sola
+            correr("/usr/local/bin/wawa-barra", "recargar")
+        elif correr("pgrep", "-x", "lwrespawn"):
+            correr("pkill", "-x", "wf-panel-pi")
+    # el Menú WAWA y el Centro de control (cargados en memoria) se recargan con los colores nuevos
+    if os.path.exists("/usr/local/bin/wawa-residentes"):
+        subprocess.Popen(["/usr/local/bin/wawa-residentes", "reiniciar"] + ([reabrir] if reabrir else []),
+                         start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return True
 
 
@@ -315,7 +322,8 @@ def main(args):
         if tema not in TEMAS:
             print("Uso: --tema oscuro|claro")
             return 2
-        aplicar_tema(tema)
+        reabrir = args[args.index("--reabrir") + 1] if "--reabrir" in args and args.index("--reabrir") + 1 < len(args) else ""
+        aplicar_tema(tema, reabrir=reabrir)
         return 0
     if "--fondo" in args:
         i = args.index("--fondo")

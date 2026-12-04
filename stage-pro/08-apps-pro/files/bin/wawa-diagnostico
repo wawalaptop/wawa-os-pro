@@ -11,3 +11,10 @@ echo "-- base del tema oscuro"; head -1 /usr/share/themes/WAWA-Pro-Oscuro/gtk-3.
 echo "-- labwc"; grep -o '<name>[^<]*</name>' "$HOME/.config/labwc/rc.xml" 2>/dev/null | head -3; ls -l "$HOME/.config/labwc/themerc-override" 2>&1
 echo "-- barra"; cat "$HOME/.config/wf-panel-pi/wf-panel-pi.ini" 2>&1
 echo "-- sesión"; echo "XDG_CURRENT_DESKTOP=$XDG_CURRENT_DESKTOP WAYLAND_DISPLAY=$WAYLAND_DISPLAY"
+echo "-- Barra WAWA"; wawa-barra estado 2>&1; command -v waybar >/dev/null && waybar --version 2>&1 | head -1
+[ -f "$HOME/.config/wawa/barra-fallo" ] && { echo "fallo:"; cat "$HOME/.config/wawa/barra-fallo"; }
+tail -n 8 "$HOME/.config/wawa/waybar/waybar.log" 2>/dev/null
+dpkg-divert --list /usr/bin/wf-panel-pi 2>/dev/null
+echo "-- paneles rápidos"; for n in menu control; do p=$(cat "${XDG_RUNTIME_DIR:-/tmp}/wawa-$n.pid" 2>/dev/null); printf '%s: %s\n' "$n" "${p:-no cargado}"; done
+echo "-- energía"; t=$(cat /sys/devices/platform/soc/soc:firmware/get_throttled 2>/dev/null || vcgencmd get_throttled 2>/dev/null); echo "throttled=$t (0 = todo bien)"
+command -v vcgencmd >/dev/null && { vcgencmd measure_volts core; vcgencmd measure_clock arm; vcgencmd measure_temp; } 2>/dev/null

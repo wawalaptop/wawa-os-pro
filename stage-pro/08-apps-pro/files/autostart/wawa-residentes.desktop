@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Paneles rápidos WAWA
+Comment=Deja cargados el Menú WAWA y el Centro de control para que abran al instante
+Exec=/usr/local/bin/wawa-residentes --inicio
+NoDisplay=true
+Terminal=false

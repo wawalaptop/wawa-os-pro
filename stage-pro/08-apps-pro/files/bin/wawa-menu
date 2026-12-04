@@ -1,2 +1,8 @@
 #!/bin/sh
-exec python3 /opt/wawa/app/wawa_menu.py "$@"
+# Abre el panel al instante: si ya está cargado (residente) solo le avisa; si no, lo carga.
+P="${XDG_RUNTIME_DIR:-/tmp}/wawa-menu.pid"
+p=$(cat "$P" 2>/dev/null)
+if [ -n "$p" ] && grep -qs wawa_menu "/proc/$p/cmdline" && kill -USR1 "$p" 2>/dev/null; then
+  exit 0
+fi
+exec python3 /opt/wawa/app/wawa_menu.py --residente --mostrar "$@"

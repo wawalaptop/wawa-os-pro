@@ -1,0 +1,10 @@
+[Unit]
+Description=WAWA OS Pro: contar actualizaciones del sistema
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/wawa-buscar-actualizaciones
+Nice=15
+IOSchedulingClass=idle

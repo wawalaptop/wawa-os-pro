@@ -1,0 +1,145 @@
+#!/bin/bash
+# Barra WAWA: dice a Waybar qué ícono mostrar (1.ª línea: ruta; 2.ª: texto de ayuda).
+# Un ícono que no existe (/nada) deja el módulo oculto.
+# Uso: wawa-barra-estado wifi|vol|bat|bat-texto|voltaje|usb|mic|actualizaciones|campana|mesh|reloj
+B=/usr/share/wawa/barra
+TEMA=oscuro
+grep -qs '"tema": *"claro"' "$HOME/.config/wawa/apariencia.json" && TEMA=claro
+D="$B/$TEMA"
+NADA=/nada
+RUN="${XDG_RUNTIME_DIR:-/tmp}/wawa-barra"
+mkdir -p "$RUN" 2>/dev/null
+
+salida() { echo "$1"; echo "$2"; exit 0; }
+
+avisar() {   # avisar TÍTULO TEXTO [critical|normal]
+  if command -v notify-send >/dev/null; then
+    notify-send -a "WAWA OS Pro" -u "${3:-normal}" -i dialog-warning "$1" "$2"
+  else
+    gdbus call --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications \
+      --method org.freedesktop.Notifications.Notify "WAWA OS Pro" 0 dialog-warning "$1" "$2" '[]' '{}' 8000 >/dev/null
+  fi
+}
+
+leer_bateria() {   # deja PCT (vacío si no hay batería) y CARGA (1/0)
+  PCT=""; CARGA=0
+  for p in /sys/class/power_supply/*; do
+    [ "$(cat "$p/type" 2>/dev/null)" = Battery ] || continue
+    PCT=$(cat "$p/capacity" 2>/dev/null)
+    [ "$(cat "$p/status" 2>/dev/null)" = Charging ] && CARGA=1
+    return
+  done
+  # PiSugar (pisugar-server en el puerto 8423)
+  local r
+  r=$(timeout 1 bash -c 'exec 3<>/dev/tcp/127.0.0.1/8423 || exit 1
+        printf "get battery\n" >&3; read -t 1 a <&3
+        printf "get battery_power_plugged\n" >&3; read -t 1 b <&3; echo "$a|$b"' 2>/dev/null)
+  case "$r" in
+    battery:*) PCT=$(echo "$r" | sed -E 's/^battery: *([0-9]+).*/\1/'); case "$r" in *true*) CARGA=1;; esac ;;
+  esac
+}
+
+case "${1:-}" in
+wifi)
+  for e in /sys/class/net/e*; do
+    [ "$(cat "$e/operstate" 2>/dev/null)" = up ] && salida "$D/cable.svg" "Conectado por cable"
+  done
+  w=$(ls -d /sys/class/net/wl* 2>/dev/null | head -1)
+  [ -n "$w" ] || salida "$D/wifi-off.svg" "Este equipo no tiene Wi-Fi"
+  for r in /sys/class/rfkill/rfkill*; do
+    [ "$(cat "$r/type" 2>/dev/null)" = wlan ] && [ "$(cat "$r/soft" 2>/dev/null)" = 1 ] && salida "$D/wifi-off.svg" "Wi-Fi apagado"
+  done
+  [ "$(cat "$w/operstate" 2>/dev/null)" = up ] || salida "$D/wifi-sin.svg" "Wi-Fi sin conexión"
+  dev=$(basename "$w")
+  q=$(awk -v d="$dev:" '$1==d {gsub(/\./,"",$3); print $3}' /proc/net/wireless)
+  pct=$(( ${q:-0} * 100 / 70 )); [ $pct -gt 100 ] && pct=100
+  if [ $pct -ge 80 ]; then n=4; elif [ $pct -ge 60 ]; then n=3; elif [ $pct -ge 40 ]; then n=2; elif [ $pct -ge 20 ]; then n=1; else n=0; fi
+  ssid=""
+  command -v iw >/dev/null && ssid=$(iw dev "$dev" link 2>/dev/null | sed -n 's/^[[:space:]]*SSID: //p')
+  salida "$D/wifi-$n.svg" "Wi-Fi${ssid:+: $ssid} · señal $pct %"
+  ;;
+vol)
+  v=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null) || salida "$D/vol-mudo.svg" "Sin salida de sonido"
+  pct=$(echo "$v" | awk '{printf "%d", $2 * 100 + 0.5}')
+  case "$v" in *MUTED*) salida "$D/vol-mudo.svg" "Sonido silenciado · rueda para cambiar";; esac
+  if [ "$pct" -eq 0 ]; then i=vol-0; elif [ "$pct" -lt 50 ]; then i=vol-1; else i=vol-2; fi
+  salida "$D/$i.svg" "Volumen $pct % · rueda para cambiar"
+  ;;
+bat)
+  leer_bateria
+  [ -n "$PCT" ] || salida "$D/enchufe.svg" "Conectado a la corriente"
+  d=$(( (PCT + 5) / 10 * 10 )); [ $d -gt 100 ] && d=100
+  f=$(printf 'bat-%03d' "$d"); [ "$CARGA" = 1 ] && f="$f-carga"
+  salida "$D/$f.svg" "Batería $PCT %$([ "$CARGA" = 1 ] && echo ' · cargando')"
+  ;;
+bat-texto)
+  leer_bateria
+  [ -n "$PCT" ] && echo "$PCT %" || echo ""
+  ;;
+voltaje)
+  # WAWA_THROTTLED=0x50005 sirve para probar el aviso sin bajar el voltaje de verdad
+  t=${WAWA_THROTTLED:-$(cat /sys/devices/platform/soc/soc:firmware/get_throttled 2>/dev/null)}
+  [ -n "$t" ] || t=$(vcgencmd get_throttled 2>/dev/null | cut -d= -f2)
+  t=${t#0x}
+  [ -n "$t" ] || salida "$NADA" ""
+  if [ $(( 16#$t & 1 )) -eq 1 ]; then
+    m="$RUN/voltaje-aviso"
+    if [ ! -e "$m" ] || [ -n "$(find "$m" -mmin +10 2>/dev/null)" ]; then
+      touch "$m"
+      avisar "Voltaje bajo" "La Raspberry Pi recibe menos energía de la que necesita. Revisa el cargador y los cables." critical
+    fi
+    salida "$D/rayo.svg" "Voltaje bajo: revisa el cargador y los cables"
+  fi
+  salida "$NADA" ""
+  ;;
+usb)
+  if lsblk -nrpo HOTPLUG,MOUNTPOINT 2>/dev/null | grep -qE '^1 /(run/)?media/'; then
+    salida "$D/usb.svg" "Memoria USB conectada · clic para expulsar"
+  fi
+  salida "$NADA" ""
+  ;;
+mic)
+  if command -v pactl >/dev/null && [ -n "$(pactl list short source-outputs 2>/dev/null)" ]; then
+    salida "$D/mic.svg" "El micrófono está en uso"
+  fi
+  salida "$NADA" ""
+  ;;
+actualizaciones)
+  n=$(cat /var/lib/wawa/actualizaciones 2>/dev/null); n=${n:-0}
+  [ "$n" -gt 0 ] 2>/dev/null && salida "$D/actualizar.svg" "$n actualizaciones del sistema · clic para verlas"
+  salida "$NADA" ""
+  ;;
+campana)
+  visto=$(cat "$HOME/.cache/wawa/notis-vistas" 2>/dev/null); visto=${visto:-0}
+  nuevas=0
+  if command -v makoctl >/dev/null; then
+    for id in $({ makoctl list; makoctl history; } 2>/dev/null | sed -nE 's/^Notification ([0-9]+):.*/\1/p' | sort -un); do
+      [ "$id" -gt "$visto" ] && nuevas=$((nuevas + 1))
+    done
+  fi
+  [ $nuevas -gt 0 ] && salida "$D/campana-nueva.svg" "$nuevas notificaciones nuevas"
+  salida "$D/campana.svg" "Notificaciones"
+  ;;
+reloj)
+  # hora y fecha en español sin depender del idioma del sistema (JSON para Waybar)
+  dias=(dom. lun. mar. mié. jue. vie. sáb.); meses=(ene. feb. mar. abr. may. jun. jul. ago. sep. oct. nov. dic.)
+  diasl=(domingo lunes martes miércoles jueves viernes sábado)
+  mesesl=(enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre)
+  read -r hh mm w d mo y <<< "$(date '+%H %M %w %-d %-m %Y')"
+  printf '{"text": "<b>%s:%s</b>\\n<small>%s %s %s</small>", "tooltip": "%s, %s de %s de %s"}\n' \
+    "$hh" "$mm" "${dias[$w]}" "$d" "${meses[$((mo - 1))]}" "${diasl[$w]}" "$d" "${mesesl[$((mo - 1))]}" "$y"
+  exit 0
+  ;;
+mesh)
+  # La red mesh llega en 0.0.3: entonces wawa-mesh-nodos dirá cuántos nodos hay cerca
+  if [ -x /usr/local/bin/wawa-mesh-nodos ]; then
+    n=$(/usr/local/bin/wawa-mesh-nodos 2>/dev/null)
+    [ "${n:-0}" -gt 0 ] 2>/dev/null && salida "$D/mesh.svg" "Red mesh: $n nodos cerca"
+  fi
+  salida "$NADA" ""
+  ;;
+*)
+  echo "Uso: wawa-barra-estado wifi|vol|bat|bat-texto|voltaje|usb|mic|actualizaciones|campana|mesh" >&2
+  exit 2
+  ;;
+esac

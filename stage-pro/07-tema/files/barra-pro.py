@@ -44,8 +44,22 @@ def quitar_menu_raspberry(x):
     return x[:m.start(2)] + " ".join(resto) + x[m.end(2):], True
 
 
+def quitar_connect(x):
+    """Raspberry Pi Connect sale de la barra (0.0.2b): se maneja desde Ajustes si hace falta."""
+    m = re.search(r"^(widgets_right\s*=)(.*)$", x, re.M)
+    if not m or "connect" not in m.group(2).split():
+        return x
+    resto = m.group(2).split()
+    i = resto.index("connect")
+    del resto[i]
+    if i < len(resto) and resto[i].startswith("spacing") and i > 0 and resto[i - 1].startswith("spacing"):
+        del resto[i]          # no deja dos separadores seguidos
+    return x[:m.start(2)] + " ".join(resto) + x[m.end(2):]
+
+
 def ajustar(ruta):
     x = open(ruta, encoding="utf-8").read() if os.path.exists(ruta) else ""
+    x = quitar_connect(x)
     x, quitado = quitar_menu_raspberry(x)
     lanz = CAMBIOS["launchers"].split()
     if not quitado and "wawa-menu" in lanz:

@@ -4,6 +4,28 @@ Sistema operativo de **WAWA Laptop** y **WAWA Box** para jóvenes de **16 años 
 
 Es la hermana mayor de [WAWA OS](https://github.com/wawalaptop/wawa-os), la versión de 9 a 15 años. Comparten la base (Raspberry Pi OS **Trixie** de 64 bits, construida con **pi-gen**), EDUCAT IA y la Biblioteca. Lo que cambia es el escritorio, que es más sobrio, y los programas, que son profesionales. No trae juegos infantiles, ni Wawabot, ni la ventana de inicio.
 
+## v0.0.2b: Barra WAWA y paneles que abren al instante
+
+| Qué | Detalle |
+|---|---|
+| **Barra WAWA** | Barra nueva hecha con [Waybar](https://github.com/Alexays/Waybar), en oscuro y claro. W del Menú WAWA, apps fijas, ventanas abiertas con nombre (solo ícono en pantallas de menos de 1280 px), **píldora** con Wi-Fi, volumen y batería que abre el Centro de control, reloj en español y campana de notificaciones. La rueda del mouse sobre el volumen lo sube o baja |
+| **Avisos en la barra** | Solo aparecen cuando hacen falta: rayo amarillo de **voltaje bajo**, expulsar **memoria USB**, **micrófono en uso** y **actualizaciones** del sistema |
+| **Respaldo** | Si la Barra WAWA se cae 3 veces seguidas, vuelve sola la barra de Raspberry Pi. Se cambia en **Ajustes › General** o con `wawa-barra probar` / `wawa-barra clasica`, sin reiniciar. Cerrar sesión o apagar no cuenta como fallo |
+| **Notificaciones WAWA** | Con [mako](https://github.com/emersion/mako), en los colores del tema; las urgentes con borde amarillo. Quedan en la lista del Centro de control |
+| **Paneles rápidos** | El Menú WAWA y el Centro de control quedan cargados al iniciar sesión y la W solo los muestra: abren al instante. El menú ya no rehace la cuadrícula al buscar o pasar el mouse por las categorías |
+| **Centro de control** | Se abre pegado a la barra, abajo a la derecha. Muestra el aviso de **voltaje bajo** y las últimas notificaciones; en pantallas bajas se desplaza |
+| **Menú ordenado** | Un solo "Centro de control" (el de Raspberry Pi pasa a ser "Configuración de Raspberry Pi"), sin "Apagar" ni "Cerrar sesión" sueltos, sin "Add / Remove Software" ni programas "(as root)", y nombres en español. **Raspberry Pi Connect** sale de la barra |
+| **Actualizaciones** | Un temporizador las cuenta dos veces al día; Software WAWA las instala con la clave del personal |
+
+Para actualizar un equipo con la 0.0.1 o la 0.0.2, **sin volver a grabar la microSD**:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/wawalaptop/wawa-os-pro/main/parches/v0.0.2b.sh | sudo bash
+sudo reboot
+```
+
+Si algo no se ve bien: `wawa-diagnostico` (sin sudo) muestra la barra, los paneles y la energía.
+
 ## v0.0.2: Menú WAWA, Centro de control, Software WAWA y Ajustes (oscuro y claro)
 
 Todo sigue las maquetas v5 y funciona en **tema oscuro y claro**.
@@ -116,8 +138,9 @@ stage-pro/
   05-marca                  12 fondos, fuentes y pantalla de arranque Pro
   06-escritorio             lanzador de EDUCAT IA, Biblioteca, WAWA Apariencia e inicio de sesión
   07-tema                   Tela magenta, temas oscuro y claro, barra abajo con la W y sudo con root
-  08-apps-pro               Menú WAWA, Centro de control, Software WAWA, Ajustes, Bienvenida y apagado (files/instalar.sh lo usan la imagen y el parche)
-parches/v0.0.2.sh           actualiza un equipo con la 0.0.1 sin regrabar
+  08-apps-pro               Menú WAWA, Centro de control, Software WAWA, Ajustes, Bienvenida, apagado y Barra WAWA
+                            (files/barra: Waybar, respaldo y avisos; files/instalar.sh lo usan la imagen y el parche)
+parches/v0.0.2b.sh          actualiza un equipo con la 0.0.1 o la 0.0.2 sin regrabar (v0.0.2.sh: la anterior)
 ```
 
 ## Lo que viene
@@ -129,4 +152,5 @@ parches/v0.0.2.sh           actualiza un equipo con la 0.0.1 sin regrabar
 
 - Íconos Tela: GPL-3.0, de vinceliuice. Se descargan durante la construcción y su licencia queda en `/usr/share/doc/wawa-os-pro/`.
 - Botspot Screen Recorder: GPL-3.0. llama.cpp: MIT. Qwen 3.5: Apache 2.0. Piper: MIT.
+- Waybar y mako (Barra WAWA y notificaciones): MIT, desde los repositorios de Debian.
 - Raspberry Pi OS y Debian: cada paquete conserva su propia licencia.

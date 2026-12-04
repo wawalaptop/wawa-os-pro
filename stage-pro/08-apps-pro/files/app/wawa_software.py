@@ -41,6 +41,14 @@ def esta(app, inst):
     return any(g and all(p in inst for p in g) for g in (app.get("paquetes", []), app.get("alternativa", [])))
 
 
+def actualizaciones():
+    """Cuántas actualizaciones del sistema hay (las cuenta un temporizador del sistema)."""
+    try:
+        return int(open("/var/lib/wawa/actualizaciones").read().strip() or 0)
+    except (OSError, ValueError):
+        return 0
+
+
 def leer_pedidos():
     try:
         return json.load(open(PEDIDOS, encoding="utf-8"))
@@ -139,6 +147,7 @@ class Tienda:
         for h in self.cuerpo.get_children():
             h.destroy()
         if self.vista == "Destacados" and not self.texto:
+            self._actualizaciones()
             self._pedidos_pendientes()
             self._coleccion()
         titulo = ("Resultados" if self.texto else self.vista)
@@ -180,6 +189,23 @@ class Tienda:
             linea.pack_start(d, False, False, 0)
         b.pack_end(linea, False, False, 0)
         self.cuerpo.pack_start(b, False, False, 0)
+
+    def _actualizaciones(self):
+        n = actualizaciones()
+        if n <= 0:
+            return
+        caja = ui.clases(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8), "aviso")
+        caja.pack_start(ui.etiqueta(f"Hay {n} actualizaciones del sistema", "negrita"), False, False, 0)
+        caja.pack_start(ui.etiqueta("Mejoras y arreglos de seguridad. Las instala el personal WAWA; "
+                                    "conviene tener el equipo enchufado e internet estable.", "suave"), False, False, 0)
+        fila = Gtk.Box(spacing=8)
+        clave = Gtk.Entry(visibility=False, placeholder_text="Clave del personal WAWA")
+        fila.pack_start(clave, True, True, 0)
+        b = ui.boton("Actualizar el sistema", "primario")
+        b.connect("clicked", lambda *_: self.operar("actualizar", ["sistema"], clave.get_text()))
+        fila.pack_start(b, False, False, 0)
+        caja.pack_start(fila, False, False, 0)
+        self.cuerpo.pack_start(caja, False, False, 0)
 
     def _pedidos_pendientes(self):
         pedidos = [p for p in leer_pedidos() if p in self.apps and not esta(self.apps[p], self.inst)]
@@ -325,8 +351,9 @@ class Tienda:
             return
         self.ocupado = True
         self._ids = ids
-        nombres = ", ".join(self.apps[i]["nombre"] for i in ids)
-        self.estado.set_text(("Instalando " if accion == "instalar" else "Quitando ") + nombres + "…")
+        nombres = ", ".join(self.apps.get(i, {}).get("nombre", "el sistema") for i in ids)
+        verbo = {"instalar": "Instalando ", "quitar": "Quitando ", "actualizar": "Actualizando "}[accion]
+        self.estado.set_text(verbo + nombres + "…")
         self.barra.show()
         self._pulso = GLib.timeout_add(120, lambda: (self.barra.pulse(), True)[1])
         ui.en_segundo_plano(self._ejecutar, self._fin, accion, ids, clave)

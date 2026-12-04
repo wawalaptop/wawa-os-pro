@@ -42,7 +42,7 @@ export WAWA_AUTOLOGIN_ESTUDIANTE=1     # 1 = la laptop entra directo como estudi
 export WAWA_ROOT_PASS="CambiarEstaRoot2026"   # <-- CAMBIAR antes de construir
 
 # --- WAWA OS Pro -------------------------------------------------------------------
-export WAWA_PRO_VERSION="0.0.2"
+export WAWA_PRO_VERSION="0.0.2b"
 # Apariencia con la que arranca (el usuario la cambia en "WAWA Apariencia"):
 #   oscuro (recomendado: más sobrio, cansa menos la vista) | claro
 export WAWA_TEMA_DEFECTO="oscuro"

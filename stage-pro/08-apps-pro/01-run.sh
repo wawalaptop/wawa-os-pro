@@ -1,6 +1,7 @@
 #!/bin/bash -e
-# WAWA OS Pro 0.0.2: Software WAWA, Centro de control, Bienvenida, apagado con la W y bandeja WAWA.
-# El mismo instalador lo usa el parche (parches/v0.0.2.sh) en equipos ya grabados.
+# WAWA OS Pro 0.0.2b: Software WAWA, Centro de control, Bienvenida, apagado con la W, Barra WAWA
+# (Waybar) con respaldo a la clásica y paneles que abren al instante. El mismo instalador lo usa
+# el parche (parches/v0.0.2b.sh) en equipos ya grabados.
 T="${ROOTFS_DIR}/var/tmp/wawa-pro-src"
 rm -rf "${T}"
 install -d "${T}"

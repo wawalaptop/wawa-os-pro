@@ -1,0 +1,3 @@
+#!/bin/sh
+# Barra WAWA: generar | recargar | probar | clasica | estado   (ver /opt/wawa/app/wawa_barra.py)
+exec python3 /opt/wawa/app/wawa_barra.py "$@"

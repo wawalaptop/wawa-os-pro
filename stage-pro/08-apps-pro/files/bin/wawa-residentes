@@ -1,0 +1,29 @@
+#!/bin/sh
+# Deja cargados el Menú WAWA y el Centro de control para que abran al instante.
+#   wawa-residentes --inicio             al iniciar sesión (espera unos segundos)
+#   wawa-residentes reiniciar [menu|control]
+#                                        los vuelve a cargar (tras cambiar de tema) y, si se pide, abre uno
+RUN="${XDG_RUNTIME_DIR:-/tmp}"
+pid() { cat "$RUN/wawa-$1.pid" 2>/dev/null; }
+vivo() { p=$(pid "$1"); [ -n "$p" ] && grep -qs "wawa_$1" "/proc/$p/cmdline"; }
+cargar() {   # cargar NOMBRE [--mostrar]
+  vivo "$1" || { python3 "/opt/wawa/app/wawa_$1.py" --residente $2 >/dev/null 2>&1 & }
+}
+case "${1:-}" in
+  reiniciar)
+    for n in menu control; do vivo "$n" && kill "$(pid "$n")" 2>/dev/null; done
+    for _ in 1 2 3 4 5 6 7 8 9 10; do       # espera a que se cierren (máx. 3 s)
+      vivo menu || vivo control || break
+      sleep 0.3
+    done
+    for n in menu control; do vivo "$n" && kill -9 "$(pid "$n")" 2>/dev/null; done
+    for n in menu control; do
+      if [ "${2:-}" = "$n" ]; then cargar "$n" --mostrar; else cargar "$n"; fi
+    done
+    ;;
+  *)
+    [ "${1:-}" = "--inicio" ] && sleep 6
+    cargar menu
+    cargar control
+    ;;
+esac

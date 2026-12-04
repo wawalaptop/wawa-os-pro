@@ -110,6 +110,8 @@ class Ajustes:
         self._fila_interruptor(t, "Oscuro de noche, claro de día", e.get("auto_tema", False),
                                lambda v: ap.guardar_estado(auto_tema=v))
         caja.pack_start(t, False, False, 0)
+        if os.path.exists("/usr/local/bin/wawa-barra"):
+            caja.pack_start(self._tarjeta_barra(), False, False, 0)
 
         t = ui.clases(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6), "tarjeta")
         t.pack_start(ui.etiqueta("Este equipo", "negrita"), False, False, 0)
@@ -317,6 +319,56 @@ class Ajustes:
         b.set_halign(Gtk.Align.START)
         b.connect("clicked", lambda *_: ui.lanzar("/usr/local/bin/wawa-educat-ia"))
         caja.pack_start(b, False, False, 0)
+
+    # ------------------------------------------------------------ barra de tareas
+    def _tarjeta_barra(self):
+        t = ui.clases(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10), "tarjeta")
+        t.pack_start(ui.etiqueta("Barra de tareas", "negrita"), False, False, 0)
+        t.pack_start(ui.etiqueta("La Barra WAWA tiene el Centro de control junto al reloj y los íconos WAWA. "
+                                 "La clásica es la original de Raspberry Pi. El cambio es inmediato, sin reiniciar.",
+                                 "suave", max_chars=70), False, False, 0)
+        fallo = os.path.expanduser("~/.config/wawa/barra-fallo")
+        if os.path.exists(fallo):
+            t.pack_start(ui.clases(ui.etiqueta("La Barra WAWA se cerró por un error y volvió la clásica. "
+                                               "Pulsa «Barra WAWA» para intentarlo de nuevo.", max_chars=70), "aviso"),
+                         False, False, 0)
+        fila = Gtk.Box(spacing=10)
+        self.b_barra = {}
+        for nombre, valor in (("Barra WAWA", "wawa"), ("Barra clásica", "clasica")):
+            b = ui.boton(nombre, "secundario")
+            b.set_size_request(160, -1)
+            b.connect("clicked", lambda _b, v=valor: self._barra(v))
+            fila.pack_start(b, False, False, 0)
+            self.b_barra[valor] = b
+        t.pack_start(fila, False, False, 0)
+        self.barra_estado = ui.etiqueta("", "suave", "chico")
+        t.pack_start(self.barra_estado, False, False, 0)
+        self._marcar_barra(self._barra_preferida())
+        return t
+
+    def _barra_preferida(self):
+        for ruta in (os.path.expanduser("~/.config/wawa/barra.conf"), "/etc/wawa/barra"):
+            try:
+                v = open(ruta).read().strip()
+                if v in ("wawa", "clasica"):
+                    return v
+            except OSError:
+                pass
+        return "wawa"
+
+    def _marcar_barra(self, valor):
+        for v, b in self.b_barra.items():
+            ui.quitar_clase(b, "primario")
+            ui.quitar_clase(b, "secundario")
+            ui.clases(b, "primario" if v == valor else "secundario")
+
+    def _barra(self, valor):
+        self._marcar_barra(valor)
+        self.barra_estado.set_text("Cambiando la barra…")
+        orden = "probar" if valor == "wawa" else "clasica"
+        ui.en_segundo_plano(lambda: ui.correr("/usr/local/bin/wawa-barra", orden, timeout=20),
+                            lambda r: self.barra_estado.set_text(
+                                "Listo." if isinstance(r, tuple) and r[0] == 0 else "No se pudo cambiar la barra."))
 
     def _tema(self, tema):
         ap.aplicar_tema(tema)

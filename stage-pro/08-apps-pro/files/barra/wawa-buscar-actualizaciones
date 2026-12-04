@@ -1,0 +1,10 @@
+#!/bin/bash
+# Cuenta las actualizaciones del sistema para el aviso de la Barra WAWA.
+# Lo corre wawa-actualizaciones.timer (dos veces al día, con baja prioridad). No instala nada.
+set -u
+OUT=/var/lib/wawa/actualizaciones
+mkdir -p /var/lib/wawa
+timeout 600 apt-get update -qq >/dev/null 2>&1 || exit 0     # sin internet: se intenta luego
+n=$(apt-get -s -o Debug::NoLocking=1 dist-upgrade 2>/dev/null | grep -c '^Inst ')
+echo "${n:-0}" > "$OUT.tmp" && mv "$OUT.tmp" "$OUT"
+chmod 644 "$OUT"

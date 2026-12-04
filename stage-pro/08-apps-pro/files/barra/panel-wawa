@@ -1,0 +1,45 @@
+#!/bin/sh
+# WAWA OS Pro: elige la barra de tareas. La de Raspberry Pi quedó en /usr/bin/wf-panel-pi.real
+#   ~/.config/wawa/barra.conf = wawa     -> Barra WAWA (Waybar)
+#   ~/.config/wawa/barra.conf = clasica  -> barra original de Raspberry Pi
+#   (si el usuario no eligió, vale /etc/wawa/barra)
+# Si la Barra WAWA se cae 3 veces seguidas en menos de 20 s, se pasa sola a la clásica y
+# queda una nota en ~/.config/wawa/barra-fallo (Ajustes › General la muestra).
+REAL=/usr/bin/wf-panel-pi.real
+CFG="$HOME/.config/wawa"
+DIR="$CFG/waybar"
+mkdir -p "$DIR"
+# ¿sigue abierto el escritorio? (al apagar o cerrar sesión, la barra se cierra con él: eso no es un fallo)
+sesion_viva() {
+  if [ -n "${LABWC_PID:-}" ] && ! kill -0 "$LABWC_PID" 2>/dev/null; then return 1; fi
+  [ -z "${WAYLAND_DISPLAY:-}" ] && return 0
+  case "$WAYLAND_DISPLAY" in /*) s="$WAYLAND_DISPLAY" ;; *) s="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/$WAYLAND_DISPLAY" ;; esac
+  [ -S "$s" ]
+}
+caidas=0
+while :; do
+  sesion_viva || exit 0
+  pref=$(cat "$CFG/barra.conf" 2>/dev/null || cat /etc/wawa/barra 2>/dev/null || echo wawa)
+  if [ "$pref" != wawa ] || [ -e "$CFG/barra-fallo" ] || ! command -v waybar >/dev/null; then
+    exec "$REAL" "$@"
+  fi
+  python3 /opt/wawa/app/wawa_barra.py generar >"$DIR/generar.log" 2>&1
+  # notificaciones WAWA: si mako ya estaba (lo abre D-Bus solo), toma los colores nuevos
+  if pgrep -u "$(id -u)" -x mako >/dev/null; then
+    makoctl reload 2>/dev/null
+  elif command -v mako >/dev/null; then
+    mako >/dev/null 2>&1 &
+  fi
+  ini=$(date +%s)
+  waybar -c "$DIR/config.jsonc" -s "$DIR/style.css" >"$DIR/waybar.log" 2>&1
+  dur=$(( $(date +%s) - ini ))
+  sleep 1
+  sesion_viva || exit 0
+  if [ -e "$DIR/cambio" ]; then          # la cerró wawa-barra a propósito
+    rm -f "$DIR/cambio"; caidas=0; continue
+  fi
+  if [ "$dur" -lt 20 ]; then caidas=$((caidas + 1)); else caidas=0; fi
+  if [ "$caidas" -ge 3 ]; then
+    { date; echo "La Barra WAWA se cerró 3 veces seguidas. Últimas líneas:"; tail -n 15 "$DIR/waybar.log"; } > "$CFG/barra-fallo"
+  fi
+done

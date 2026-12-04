@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Centro de control de WAWA OS Pro (maqueta v5): panel a la derecha, sobre la barra.
+"""Centro de control de WAWA OS Pro (maqueta v5): se abre desde la píldora de la Barra WAWA,
+abajo a la derecha. Con --residente queda cargado y abre al instante (wawa-control).
 
 Baldosas: Wi-Fi, Red mesh, EDUCAT IA, Bluetooth, Modo oscuro y Micrófono.
 Deslizadores de brillo (si la pantalla lo permite) y volumen, tarjeta de batería y
@@ -11,11 +12,13 @@ import glob
 import os
 import re
 import socket
+import subprocess
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import wawa_pro_ui as ui  # noqa: E402
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
 APP = os.path.dirname(os.path.abspath(__file__))
 DIAS = ["lun.", "mar.", "mié.", "jue.", "vie.", "sáb.", "dom."]
@@ -90,6 +93,50 @@ def bateria():
         return None
 
 
+def voltaje():
+    """(bajo_ahora, hubo_desde_que_encendio) según el firmware de la Raspberry Pi."""
+    t = os.environ.get("WAWA_THROTTLED", "")   # para probar el aviso
+    try:
+        t = t or open("/sys/devices/platform/soc/soc:firmware/get_throttled").read().strip()
+    except OSError:
+        _, out = ui.correr("vcgencmd", "get_throttled", timeout=3)
+        t = out.split("=")[-1].strip() if "=" in out else ""
+    try:
+        v = int(t, 16)
+    except ValueError:
+        return False, False
+    return bool(v & 0x1), bool(v & 0x10000)
+
+
+def notificaciones():
+    """Historial de mako (las notificaciones ya vistas): [(id, app, título, texto)], más reciente primero."""
+    lista = []
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        r = bus.call_sync("org.freedesktop.Notifications", "/fr/emersion/Mako", "fr.emersion.Mako", "ListHistory",
+                          None, GLib.VariantType.new("(aa{sv})"), Gio.DBusCallFlags.NONE, 1500, None)
+        for d in r.unpack()[0]:
+            lista.append((int(d.get("id", 0)), d.get("app-name", ""), d.get("summary", ""), d.get("body", "")))
+    except Exception:
+        _, out = ui.correr("makoctl", "history", timeout=3)
+        actual = None
+        for linea in out.splitlines():
+            m = re.match(r"Notification (\d+): (.*)", linea)
+            if m:
+                actual = [int(m.group(1)), "", m.group(2), ""]
+                lista.append(actual)
+            elif actual and linea.strip().startswith("App name:"):
+                actual[1] = linea.split(":", 1)[1].strip()
+        lista = [tuple(x) for x in lista]
+    lista.sort(key=lambda x: -x[0])
+    return lista
+
+
+def avisar_barra(senal):
+    """Pide a la Barra WAWA que actualice un ícono (8 volumen, 9 Wi-Fi, 12 campana)."""
+    ui.lanzar("pkill", f"-RTMIN+{senal}", "-x", "waybar")
+
+
 def mesh_estado():
     """La red mesh llega en la 0.0.3: hoy solo se avisa si el servicio existe."""
     if os.path.exists("/etc/meshtasticd/config.yaml"):
@@ -110,33 +157,52 @@ def educat_estado():
 
 # ---------------------------------------------------------------- panel
 class Centro:
-    def __init__(self):
+    def __init__(self, residente=False):
         self.dialogo = False
-        self.win = ui.ventana("Centro de control", 400, 680, "wawa-control")
-        flotante = ui.panel_flotante(self.win, derecha=True, abajo=True, arriba=True, margen=10)
+        self.residente = residente
+        self._oculto_en = 0.0
+        self.win = ui.ventana("Centro de control", 384, 560, "wawa-control")
+        flotante = ui.panel_flotante(self.win, derecha=True, abajo=True, margen=8)
         if not flotante:
-            self.win.set_default_size(420, 720)
-        ui.cerrar_al_salir(self.win, guardia=lambda: self.dialogo)
-        self.win.connect("destroy", Gtk.main_quit)
-        self.win.set_size_request(400, -1)
+            self.win.set_default_size(400, 640)
+        ui.cerrar_al_salir(self.win, guardia=lambda: self.dialogo, cerrar=self.ocultar)
+        if residente:
+            self.win.connect("delete-event", lambda *_: (self.ocultar(), True)[1])
+        else:
+            self.win.connect("destroy", Gtk.main_quit)
+        self.win.set_size_request(384, -1)
 
         self.pila = Gtk.Stack()
         self.pila.set_transition_type(Gtk.StackTransitionType.SLIDE_LEFT_RIGHT)
-        self.win.add(self.pila)
+        # en pantallas bajas el panel se desplaza en lugar de salirse por arriba
+        desl = Gtk.ScrolledWindow()
+        desl.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        desl.set_propagate_natural_height(True)
+        try:
+            alto = self.win.get_screen().get_display().get_monitor(0).get_geometry().height
+        except Exception:
+            alto = 768
+        self._alto_max = max(400, alto - 70)
+        desl.set_max_content_height(self._alto_max)
+        desl.add(self.pila)
+        self.desl = desl
+        self.win.add(desl)
         self.pila.add_named(self._principal(), "principal")
         self.pila.add_named(self._detalle(), "detalle")
         self._ignorar = False
+        self._vol_pendiente = None
+        self.win.get_child().show_all()
+        self.fila_brillo.hide()
 
     # -------- página principal (maqueta)
     def _principal(self):
-        caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        caja = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         for m in ("start", "end", "top", "bottom"):
             getattr(caja, "set_margin_" + m)(16)
         cab = Gtk.Box()
         cab.pack_start(ui.etiqueta("Centro de control", "titulo"), True, True, 0)
-        ahora = datetime.datetime.now()
-        cab.pack_end(ui.etiqueta(f"{DIAS[ahora.weekday()]} {ahora.day} {MESES[ahora.month - 1]} · {ahora:%H:%M}",
-                                 "suave", "chico"), False, False, 0)
+        self.fecha = ui.etiqueta("", "suave", "chico")
+        cab.pack_end(self.fecha, False, False, 0)
         caja.pack_start(cab, False, False, 0)
 
         rejilla = Gtk.Grid(column_spacing=8, row_spacing=8, column_homogeneous=True)
@@ -157,7 +223,7 @@ class Centro:
         self.vol.connect("value-changed", self._cambiar_vol)
         caja.pack_start(t, False, False, 0)
 
-        t = ui.clases(Gtk.Box(spacing=14), "tarjeta")
+        self.t_energia = t = ui.clases(Gtk.Box(spacing=14), "tarjeta")
         self.anillo = Gtk.DrawingArea()
         self.anillo.set_size_request(46, 46)
         self.anillo.connect("draw", self._dibujar_anillo)
@@ -175,11 +241,8 @@ class Centro:
         fila = Gtk.Box()
         fila.pack_start(ui.etiqueta("NOTIFICACIONES", "seccion"), True, True, 0)
         caja.pack_start(fila, False, False, 0)
-        vacio = ui.clases(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4), "tarjeta")
-        vacio.pack_start(ui.etiqueta("Sin notificaciones nuevas", "negrita"), False, False, 0)
-        vacio.pack_start(ui.etiqueta("Aquí aparecerán los mensajes de la red mesh y los avisos de EDUCAT IA.",
-                                     "suave", max_chars=40), False, False, 0)
-        caja.pack_start(vacio, False, False, 0)
+        self.notis = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        caja.pack_start(self.notis, False, False, 0)
 
         accesos = Gtk.Box(spacing=8, homogeneous=True)
         for texto, icono, cmd in (("Software", "wawa-software", "/usr/local/bin/wawa-software"),
@@ -245,6 +308,14 @@ class Centro:
         cr.set_source_rgba(*((0.23, 0.21, 0.2, 1) if oscuro else (0.93, 0.9, 0.86, 1)))
         cr.arc(w / 2, h / 2, r, 0, 6.2832)
         cr.stroke()
+        if self.pct == -1:   # voltaje bajo: rayo amarillo
+            cr.set_source_rgb(0.988, 0.741, 0.114)
+            cx, cy = w / 2, h / 2
+            for i, (x, y) in enumerate(((2, -10), (-6, 1), (0, 1), (-2, 10), (6, -1), (0, -1))):
+                (cr.move_to if i == 0 else cr.line_to)(cx + x, cy + y)
+            cr.close_path()
+            cr.fill()
+            return
         if self.pct is not None:
             cr.set_source_rgb(0.537, 0.733, 0.376)
             cr.arc(w / 2, h / 2, r, -1.5708, -1.5708 + 6.2832 * self.pct / 100)
@@ -300,7 +371,7 @@ class Centro:
         if self.det_tipo == "wifi":
             self.det_estado.set_text("Encendiendo…" if estado else "Apagando…")
             ui.en_segundo_plano(lambda: ui.correr("nmcli", "radio", "wifi", "on" if estado else "off"),
-                                lambda _r: GLib.timeout_add(2500, lambda: (self._recargar_det(), False)[1]))
+                                lambda _r: (avisar_barra(9), GLib.timeout_add(2500, lambda: (self._recargar_det(), False)[1])))
         elif self.det_tipo == "bt":
             def cambiar():
                 if estado:
@@ -339,12 +410,53 @@ class Centro:
         ui.en_segundo_plano(wifi_estado, self._pintar_wifi)
         ui.en_segundo_plano(bt_estado, self._pintar_bt)
         ui.en_segundo_plano(lambda: (sonido(), brillo(), bateria()), self._pintar_resto)
+        ui.en_segundo_plano(notificaciones, self._pintar_notis)
+        self._volt = voltaje()
+        ahora = datetime.datetime.now()
+        self.fecha.set_text(f"{DIAS[ahora.weekday()]} {ahora.day} {MESES[ahora.month - 1]} · {ahora:%H:%M}")
         on, txt = mesh_estado()
         self._encendida(self.b_mesh, "on-ver", on, txt)
         self.b_mesh["raiz"].set_sensitive(on)
         self._encendida(self.b_educat, "on-mor", True, educat_estado())
         oscuro = ui.tema_actual() != "claro"
         self._encendida(self.b_oscuro, "on-mag", oscuro, "activado" if oscuro else "desactivado")
+
+    def _ajustar_alto(self):
+        """El panel toma la altura de su contenido, sin pasar del alto de la pantalla."""
+        _, natural = self.pila.get_preferred_height()
+        self.desl.set_min_content_height(min(natural, self._alto_max))
+        return False
+
+    def _pintar_notis(self, r):
+        for h in self.notis.get_children():
+            h.destroy()
+        lista = r if isinstance(r, list) else []
+        if not lista:
+            vacio = ui.clases(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4), "tarjeta")
+            vacio.pack_start(ui.etiqueta("Sin notificaciones nuevas", "negrita"), False, False, 0)
+            vacio.pack_start(ui.etiqueta("Aquí aparecerán los avisos del sistema, de EDUCAT IA y de la red mesh.",
+                                         "suave", max_chars=40), False, False, 0)
+            self.notis.pack_start(vacio, False, False, 0)
+        for _id, app, titulo, texto in lista[:2]:
+            t = ui.clases(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2), "tarjeta")
+            t.pack_start(ui.etiqueta(titulo or app or "Aviso", "negrita", max_chars=40), False, False, 0)
+            if texto or app:
+                t.pack_start(ui.etiqueta(texto or app, "suave", max_chars=44), False, False, 0)
+            self.notis.pack_start(t, False, False, 0)
+        self.notis.show_all()
+        GLib.idle_add(self._ajustar_alto)
+        # quedan como vistas: la campana de la barra deja de marcar nuevas
+        try:
+            todas = [x[0] for x in lista]
+            _, act = ui.correr("makoctl", "list", timeout=2)
+            todas += [int(m) for m in re.findall(r"^Notification (\d+):", act, re.M)]
+            if todas:
+                os.makedirs(os.path.expanduser("~/.cache/wawa"), exist_ok=True)
+                with open(os.path.expanduser("~/.cache/wawa/notis-vistas"), "w") as f:
+                    f.write(str(max(todas)))
+                avisar_barra(12)
+        except Exception:
+            pass
 
     def _pintar_wifi(self, r):
         if isinstance(r, Exception):
@@ -374,7 +486,15 @@ class Centro:
         self._ignorar = False
         self._encendida(self.b_mic, "on-mag", hay_mic and not mic_mudo,
                         "sin micrófono" if not hay_mic else ("apagado" if mic_mudo else "activo"))
-        if bat:
+        bajo, hubo = getattr(self, "_volt", (False, False))
+        ui.quitar_clase(self.t_energia, "aviso")
+        if bajo:
+            self.pct = -1
+            ui.clases(self.t_energia, "aviso")
+            self.bat_tit.set_text("Voltaje bajo")
+            self.bat_sub.set_text("La Raspberry Pi recibe menos energía de la que necesita. Usa un cargador de "
+                                  "5,1 V y 3 A con cables cortos y gruesos.")
+        elif bat:
             self.pct = bat[0]
             self.bat_tit.set_text("Batería · cargando" if bat[1] else "Batería")
             horas = max(0.5, bat[0] / 100 * 4)
@@ -383,6 +503,10 @@ class Centro:
             self.pct = None
             self.bat_tit.set_text("Conectado a la corriente")
             self.bat_sub.set_text("Sin batería detectada")
+        if hubo and not bajo:
+            self.bat_sub.set_text(self.bat_sub.get_text() + ". Desde que se encendió hubo voltaje bajo: "
+                                  "revisa el cargador y los cables.")
+        self.bat_sub.set_max_width_chars(36)
         self.anillo.queue_draw()
 
     # -------- acciones
@@ -410,6 +534,7 @@ class Centro:
         def fin(r):
             ok = isinstance(r, tuple) and r[0] == 0
             self.det_estado.set_text(f"Conectado a {ssid}" if ok else "No se pudo conectar: revisa la contraseña")
+            avisar_barra(9)
             self.cargar()
         ui.en_segundo_plano(lambda: ui.correr(*cmd, timeout=40), fin)
 
@@ -481,10 +606,13 @@ class Centro:
 
     def _tocar_oscuro(self, _b):
         nuevo = "claro" if ui.tema_actual() != "claro" else "oscuro"
-        ui.correr(sys.executable, os.path.join(APP, "wawa_apariencia.py"), "--tema", nuevo)
-        # el panel se vuelve a abrir con los colores nuevos
-        ui.lanzar(sys.executable, os.path.abspath(__file__))
-        self.win.destroy()
+        self.b_oscuro["estado"].set_text("cambiando…")
+        # aplica el tema; luego los paneles residentes se recargan con los colores nuevos
+        # y este Centro de control se vuelve a abrir solo
+        subprocess.Popen([sys.executable, os.path.join(APP, "wawa_apariencia.py"), "--tema", nuevo,
+                          "--reabrir", "control"], start_new_session=True)
+        if not self.residente:
+            GLib.timeout_add(1500, lambda: (self.win.destroy(), False)[1])
 
     def _tocar_mic(self, _b):
         on = "on-mag" in self.b_mic["raiz"].get_style_context().list_classes()
@@ -495,6 +623,10 @@ class Centro:
         if not self._ignorar:
             ui.correr("wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "0")
             ui.correr("wpctl", "set-volume", "@DEFAULT_AUDIO_SINK@", f"{esc.get_value() / 100:.2f}")
+            if self._vol_pendiente:
+                GLib.source_remove(self._vol_pendiente)
+            self._vol_pendiente = GLib.timeout_add(250, lambda: (avisar_barra(8), setattr(self, "_vol_pendiente", None),
+                                                                 False)[2])
 
     def _cambiar_brillo(self, esc):
         if not self._ignorar and getattr(self, "_bri", None):
@@ -506,19 +638,48 @@ class Centro:
 
     def _abrir(self, cmd):
         ui.lanzar(cmd)
-        self.win.destroy()
+        self.ocultar()
 
+    # -------- mostrar / ocultar
     def mostrar(self):
-        self.win.show_all()
-        self.fila_brillo.hide()
+        if self.win.get_visible():
+            self.win.present()
+            return
+        self.pila.set_visible_child_name("principal")
+        # los avisos flotantes se guardan: quedan en la lista de notificaciones del panel
+        ui.lanzar("makoctl", "dismiss", "--all")
         self.cargar()
+        self._ajustar_alto()
+        self.win.show()
+        self.win.present()
+
+    def ocultar(self):
+        if not self.residente:
+            self.win.destroy()
+            return
+        if self.win.get_visible():
+            self.win.hide()
+            self._oculto_en = time.monotonic()
+
+    def alternar(self):
+        if self.win.get_visible():
+            self.ocultar()
+        elif time.monotonic() - self._oculto_en > 0.4:
+            self.mostrar()
 
 
-def main():
+def main(args):
     ui.aplicar_css()
-    Centro().mostrar()
+    residente = "--residente" in args
+    centro = Centro(residente)
+    if residente:
+        ui.residente("control", centro.alternar, centro.mostrar)
+        if "--mostrar" in args:
+            centro.mostrar()
+    else:
+        centro.mostrar()
     Gtk.main()
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

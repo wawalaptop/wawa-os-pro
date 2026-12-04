@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 
 import gi
 
@@ -27,11 +28,11 @@ PALETA = {
     "claro": dict(fondo="#FAF7F3", tarjeta="#FFFFFF", baldosa="#F1ECE5", pista="#EDE6DC", texto="#2E2A27",
                   gris="#7A7068", linea="rgba(46,42,39,0.10)", sel="rgba(231,40,123,0.12)", sel_txt="#B3125E",
                   campo="#FFFFFF", banner="#2E2A27", ok_fondo="rgba(137,187,96,0.22)", ok_txt="#3E6322",
-                  pie="#F1ECE5"),
+                  pie="#F1ECE5", aviso_fondo="rgba(252,189,29,0.22)", aviso_txt="#7A5300"),
     "oscuro": dict(fondo="#1E1B1A", tarjeta="#2A2625", baldosa="#34302E", pista="#3A3532", texto="#F4EEE6",
                    gris="#B5ACA0", linea="rgba(255,255,255,0.08)", sel="rgba(231,40,123,0.20)", sel_txt="#FFFFFF",
                    campo="#2A2625", banner="#121010", ok_fondo="rgba(137,187,96,0.20)", ok_txt="#B9DE96",
-                   pie="#151312"),
+                   pie="#151312", aviso_fondo="rgba(252,189,29,0.14)", aviso_txt="#FFD978"),
 }
 
 
@@ -51,6 +52,8 @@ def _css():
     return """
 .wp {{ background-color: {fondo}; color: {texto}; font-family: "Arimo", "Liberation Sans", sans-serif; }}
 .wp label {{ color: {texto}; }}
+window.wp.flotante {{ border-radius: 18px; border: 1px solid {linea}; }}
+window.wp.flotante .pie {{ border-radius: 0 0 17px 17px; }}
 .wp label.suave, .wp .suave {{ color: {gris}; }}
 .wp .titulo {{ font-family: "URW Gothic", "Questrial", sans-serif; font-size: 22px; }}
 .wp .titulo-grande {{ font-family: "URW Gothic", "Questrial", sans-serif; font-size: 28px; }}
@@ -88,6 +91,8 @@ def _css():
 .wp entry.busqueda {{ border-radius: 21px; padding: 8px 16px; }}
 .wp entry:focus {{ border-color: {mag}; }}
 .wp .aviso {{ background-color: rgba(231,40,123,0.10); border-radius: 12px; padding: 12px; }}
+.wp .tarjeta.aviso {{ background-color: {aviso_fondo}; border: 1px solid rgba(252,189,29,0.55); }}
+.wp .tarjeta.aviso label.suave {{ color: {aviso_txt}; }}
 .wp .banner {{ background-color: {banner}; border-radius: 14px; padding: 18px 20px; }}
 .wp .banner label {{ color: #F4EEE6; }}
 .wp .lateral {{ background-color: {lateral}; border-right: 1px solid {linea}; }}
@@ -120,11 +125,19 @@ def _css():
            lateral=("#F7F3EE" if tema_actual() == "claro" else "#232020"), **p)
 
 
+_PROVEEDOR = []
+
+
 def aplicar_css():
+    """Carga (o vuelve a cargar, si cambió el tema) los estilos WAWA."""
+    pantalla = Gdk.Screen.get_default()
+    for viejo in _PROVEEDOR:
+        Gtk.StyleContext.remove_provider_for_screen(pantalla, viejo)
+    _PROVEEDOR.clear()
     prov = Gtk.CssProvider()
     prov.load_from_data(_css().encode())
-    Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(), prov,
-                                             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+    Gtk.StyleContext.add_provider_for_screen(pantalla, prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
+    _PROVEEDOR.append(prov)
 
 
 def clases(w, *nombres):
@@ -209,6 +222,10 @@ def en_segundo_plano(funcion, al_terminar, *args):
 
 
 def ventana(titulo, ancho, alto, icono="start-here"):
+    # identificador de la ventana = su .desktop (wawa-ajustes, wawa-software…): la barra muestra su ícono
+    nombre = os.path.splitext(os.path.basename(sys.argv[0] or ""))[0].replace("_", "-")
+    if nombre.startswith("wawa-"):
+        GLib.set_prgname(nombre[:-4] if nombre.endswith("-pro") else nombre)
     win = Gtk.Window(title=titulo)
     win.set_default_size(ancho, alto)
     win.set_position(Gtk.WindowPosition.CENTER)
@@ -222,6 +239,12 @@ def panel_flotante(win, izquierda=False, derecha=False, abajo=True, arriba=False
     Devuelve True si se pudo; si no, queda como ventana normal centrada."""
     if GtkLayerShell is None or not hasattr(GtkLayerShell, "is_supported") or not GtkLayerShell.is_supported():
         return False
+    # esquinas redondeadas: la ventana usa un fondo con transparencia
+    pantalla = win.get_screen()
+    visual = pantalla.get_rgba_visual()
+    if visual is not None:
+        win.set_visual(visual)
+        clases(win, "flotante")
     GtkLayerShell.init_for_window(win)
     GtkLayerShell.set_layer(win, GtkLayerShell.Layer.TOP)
     for borde, activo in ((GtkLayerShell.Edge.LEFT, izquierda), (GtkLayerShell.Edge.RIGHT, derecha),
@@ -235,15 +258,48 @@ def panel_flotante(win, izquierda=False, derecha=False, abajo=True, arriba=False
     return True
 
 
-def cerrar_al_salir(win, guardia=None):
+def cerrar_al_salir(win, guardia=None, cerrar=None):
     """Escape cierra; también al perder el foco (comportamiento de panel), salvo que
-    guardia() diga que hay un diálogo propio abierto."""
-    win.connect("key-press-event", lambda w, e: e.keyval == Gdk.KEY_Escape and w.destroy())
+    guardia() diga que hay un diálogo propio abierto. cerrar() reemplaza a destroy
+    (los paneles residentes se ocultan en lugar de cerrarse)."""
+    accion = cerrar or win.destroy
+    win.connect("key-press-event", lambda w, e: (accion(), True)[1] if e.keyval == Gdk.KEY_Escape else False)
 
     def perder(w, _e):
         if guardia and guardia():
             return False
-        GLib.timeout_add(200, lambda: (w.destroy() if not w.is_active() else None, False)[1])
+        GLib.timeout_add(200, lambda: (accion() if w.get_visible() and not w.is_active() else None, False)[1])
         return False
 
     win.connect("focus-out-event", perder)
+
+
+def residente(nombre, alternar, mostrar):
+    """El panel queda cargado en memoria y se abre al instante: guarda su número de proceso en
+    $XDG_RUNTIME_DIR/wawa-NOMBRE.pid; la señal USR1 lo abre o lo cierra y USR2 lo abre.
+    Lo usan wawa-menu, wawa-control y wawa-residentes."""
+    import signal
+    carpeta = os.environ.get("XDG_RUNTIME_DIR") or "/tmp"
+    ruta = os.path.join(carpeta, f"wawa-{nombre}.pid")
+    with open(ruta, "w") as f:
+        f.write(str(os.getpid()))
+    # la ventana se abre fuera del manejador de la señal (dentro de él, Wayland se queda esperando)
+    diferir = lambda f: (GLib.idle_add(lambda: (f(), False)[1]), True)[1]  # noqa: E731
+    GLib.unix_signal_add(GLib.PRIORITY_HIGH, signal.SIGUSR1, lambda: diferir(alternar))
+    GLib.unix_signal_add(GLib.PRIORITY_HIGH, signal.SIGUSR2, lambda: diferir(mostrar))
+
+    def borrar():
+        try:
+            if open(ruta).read().strip() == str(os.getpid()):
+                os.remove(ruta)
+        except OSError:
+            pass
+
+    def salir():
+        # sale de inmediato (el panel no guarda nada): así se recarga al cambiar de tema
+        borrar()
+        os._exit(0)
+    GLib.unix_signal_add(GLib.PRIORITY_HIGH, signal.SIGTERM, lambda: (salir(), False)[1])
+    import atexit
+    atexit.register(borrar)
+

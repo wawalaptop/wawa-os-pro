@@ -1,12 +1,25 @@
 #!/bin/bash
-# Software WAWA: instala o quita los programas del catálogo (/etc/wawa/software.json).
+# Software WAWA: instala o quita los programas del catálogo (/etc/wawa/software.json)
+# y actualiza el sistema ("actualizar sistema").
 # Lo llama la tienda con pkexec, que pide la contraseña de root. Solo acepta programas
 # del catálogo, que es de root: nadie puede pedirle instalar otra cosa.
 set -uo pipefail
 accion="${1:-}"; id="${2:-}"
 CAT=/etc/wawa/software.json
-[[ "$accion" =~ ^(instalar|quitar)$ ]] || { echo "Uso: wawa-software-root instalar|quitar ID"; exit 2; }
+[[ "$accion" =~ ^(instalar|quitar|actualizar)$ ]] || { echo "Uso: wawa-software-root instalar|quitar ID | actualizar sistema"; exit 2; }
 [[ "$id" =~ ^[a-z0-9-]+$ ]] || { echo "Identificador no válido"; exit 2; }
+
+if [ "$accion" = actualizar ]; then
+  [ "$id" = sistema ] || { echo "Uso: wawa-software-root actualizar sistema"; exit 2; }
+  export DEBIAN_FRONTEND=noninteractive
+  echo "Actualizando la lista de programas…"
+  apt-get update -q || exit 1
+  echo "Actualizando el sistema (puede tardar varios minutos)…"
+  apt-get -y -q -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold full-upgrade || exit 1
+  mkdir -p /var/lib/wawa && echo 0 > /var/lib/wawa/actualizaciones
+  echo "Sistema actualizado."
+  exit 0
+fi
 
 mapfile -t datos < <(python3 - "$CAT" "$id" <<'PY'
 import json, re, sys
